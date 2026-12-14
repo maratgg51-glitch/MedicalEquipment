@@ -39,6 +39,17 @@
             <div class="col-md-6"><div class="text-muted small">Образование</div>@(Model.Education ?? "Не указано")</div>
             <div class="col-md-6"><div class="text-muted small">Квалификационная категория</div>@(Model.QualificationCategory ?? "Не указана")</div>
             <div class="col-md-6"><div class="text-muted small">Аккредитация / сертификат действует до</div>@Show(Model.AccreditationValidUntil)</div>
+            <div class="col-md-6">
+                <div class="text-muted small">Скан-копия аккредитации</div>
+                @if (!string.IsNullOrWhiteSpace(Model.AccreditationFilePath))
+                {
+                    <a href="@Url.Content("~/docs/" + Model.AccreditationFilePath)" target="_blank" rel="noopener">Открыть документ</a>
+                }
+                else
+                {
+                    <span>Не прикреплён</span>
+                }
+            </div>
         </div>
     </div>
 </div>
