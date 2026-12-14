@@ -160,6 +160,7 @@ public class StaffController : Controller
         if (staff == null) return NotFound();
         _context.StaffMembers.Remove(staff);
         await _context.SaveChangesAsync();
+        DeleteAccreditationFile(staff.AccreditationFilePath);
         return RedirectToAction(nameof(Index));
     }
 
