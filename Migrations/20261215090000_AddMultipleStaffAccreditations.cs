@@ -30,5 +30,20 @@ public partial class AddMultipleStaffAccreditations : Migration
             WHERE AccreditationFilePath IS NOT NULL AND TRIM(AccreditationFilePath) <> '';
             """);
     }
-    protected override void Down(MigrationBuilder migrationBuilder) => migrationBuilder.DropTable(name: "staff_accreditations");
+    protected override void Down(MigrationBuilder migrationBuilder)
+    {
+        migrationBuilder.Sql("""
+            UPDATE staff_members
+            SET AccreditationFilePath = (
+                SELECT FilePath FROM staff_accreditations
+                WHERE staff_accreditations.StaffMemberId = staff_members.Id
+                ORDER BY Id LIMIT 1
+            )
+            WHERE EXISTS (
+                SELECT 1 FROM staff_accreditations
+                WHERE staff_accreditations.StaffMemberId = staff_members.Id
+            );
+            """);
+        migrationBuilder.DropTable(name: "staff_accreditations");
+    }
 }
