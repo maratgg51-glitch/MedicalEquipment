@@ -33,6 +33,8 @@ public class StaffMember
     public string? QualificationCategory { get; set; }
     [DataType(DataType.Date), Display(Name = "Аккредитация / сертификат действует до")]
     public DateTime? AccreditationValidUntil { get; set; }
+    [StringLength(50000), Display(Name = "Скан-копия аккредитации")]
+    public string? AccreditationFilePath { get; set; }
     [DataType(DataType.Date), Display(Name = "Дата последнего медосмотра")]
     public DateTime? LastMedicalExamDate { get; set; }
     [DataType(DataType.Date), Display(Name = "Следующий медосмотр")]
