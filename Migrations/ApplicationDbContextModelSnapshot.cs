@@ -174,9 +174,27 @@ namespace MyMvcApp.Migrations
                 {
                     b.Property<int>("Id").ValueGeneratedOnAdd().HasColumnType("INTEGER");
                     b.Property<string>("Name").IsRequired().HasMaxLength(150).HasColumnType("TEXT");
+                    b.Property<string>("PolicyFilePath").HasMaxLength(50000).HasColumnType("TEXT");
+                    b.Property<string>("PolicyFileName").HasMaxLength(255).HasColumnType("TEXT");
                     b.HasKey("Id");
                     b.HasIndex("Name").IsUnique();
+                    b.HasMany("MyMvcApp.Models.DepartmentRoom", "Rooms").WithOne("Department").HasForeignKey("DepartmentId").OnDelete(DeleteBehavior.Cascade).IsRequired();
+                    b.Navigation("Rooms");
                     b.ToTable("departments", (string)null);
+                });
+            modelBuilder.Entity("MyMvcApp.Models.DepartmentRoom", b =>
+                {
+                    b.Property<int>("Id").ValueGeneratedOnAdd().HasColumnType("INTEGER");
+                    b.Property<int>("DepartmentId").HasColumnType("INTEGER");
+                    b.Property<string>("Name").IsRequired().HasMaxLength(200).HasColumnType("TEXT");
+                    b.HasKey("Id");
+                    b.HasIndex("DepartmentId", "Name").IsUnique();
+                    b.ToTable("department_rooms", (string)null);
+                });
+            modelBuilder.Entity("MyMvcApp.Models.DepartmentRoom", b =>
+                {
+                    b.HasOne("MyMvcApp.Models.Department", "Department").WithMany("Rooms").HasForeignKey("DepartmentId").OnDelete(DeleteBehavior.Cascade).IsRequired();
+                    b.Navigation("Department");
                 });
 
             modelBuilder.Entity("MyMvcApp.Models.StaffAccreditation", b =>
