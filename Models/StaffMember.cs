@@ -35,6 +35,7 @@ public class StaffMember
     public DateTime? AccreditationValidUntil { get; set; }
     [StringLength(50000), Display(Name = "Скан-копия аккредитации")]
     public string? AccreditationFilePath { get; set; }
+    public ICollection<StaffAccreditation> Accreditations { get; set; } = new List<StaffAccreditation>();
     [StringLength(50000), Display(Name = "Скан-копия медосмотра")]
     public string? MedicalExamFilePath { get; set; }
     [DataType(DataType.Date), Display(Name = "Дата последнего медосмотра")]
