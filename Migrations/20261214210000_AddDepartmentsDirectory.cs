@@ -1,13 +1,9 @@
-using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
-using MyMvcApp.Data;
 
 #nullable disable
 
 namespace MyMvcApp.Migrations;
 
-[DbContext(typeof(ApplicationDbContext))]
-[Migration("20261214210000_AddDepartmentsDirectory")]
 public partial class AddDepartmentsDirectory : Migration
 {
     protected override void Up(MigrationBuilder migrationBuilder)
