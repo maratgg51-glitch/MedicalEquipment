@@ -11,8 +11,8 @@ using MyMvcApp.Data;
 namespace MyMvcApp.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
-    [Migration("20261214210000_AddStaffAccreditationFile")]
-    partial class AddDepartmentsDirectory
+    [Migration("20261214220000_AddStaffAccreditationFile")]
+    partial class AddStaffAccreditationFile
     {
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
         {
