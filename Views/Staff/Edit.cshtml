@@ -37,7 +37,7 @@
                     {
                         foreach (var department in ViewBag.DepartmentOptions)
                         {
-                            <option value="@department.Name">@department.Name</option>
+                            <option value="@department.Name" data-id="@department.Id">@department.Name</option>
                         }
                     }
                 </select>
