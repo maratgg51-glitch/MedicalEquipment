@@ -28,7 +28,26 @@
         </div>
         <div class="col-md-4"><label asp-for="Position" class="form-label"></label><input asp-for="Position" class="form-control" /></div>
         <div class="col-md-4"><label asp-for="MedicalSpecialty" class="form-label"></label><input asp-for="MedicalSpecialty" class="form-control" placeholder="Например, врач-рентгенолог" /></div>
-        <div class="col-md-4"><label asp-for="Department" class="form-label"></label><input asp-for="Department" class="form-control" placeholder="Например, отделение КТ" /></div>
+        <div class="col-md-4">
+            <label asp-for="Department" class="form-label"></label>
+            <div class="input-group">
+                <select asp-for="Department" class="form-select" id="Department">
+                    <option value="">— Выберите подразделение —</option>
+                    @if (ViewBag.DepartmentOptions != null)
+                    {
+                        foreach (var department in ViewBag.DepartmentOptions)
+                        {
+                            <option value="@department.Name">@department.Name</option>
+                        }
+                    }
+                </select>
+                <button type="button" class="btn btn-outline-primary" id="addDepartmentButton" title="Добавить подразделение">+</button>
+                <button type="button" class="btn btn-outline-secondary" id="editDepartmentButton" title="Изменить выбранное">✎</button>
+                <button type="button" class="btn btn-outline-danger" id="deleteDepartmentButton" title="Удалить выбранное">×</button>
+            </div>
+            <span asp-validation-for="Department" class="text-danger"></span>
+            <div class="form-text">Подразделения добавляются и редактируются прямо здесь.</div>
+        </div>
         <div class="col-md-4">
             <label asp-for="EmploymentType" class="form-label"></label>
             <select asp-for="EmploymentType" class="form-select">
@@ -52,4 +71,140 @@
         <a asp-action="Index" class="btn btn-outline-secondary">Отмена</a>
     </div>
 </form>
-@section Scripts { <partial name="_ValidationScriptsPartial" /> }
+
+<div class="modal fade" id="departmentEditModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="departmentModalTitle">Подразделение</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button>
+            </div>
+            <div class="modal-body">
+                <label for="departmentNameInput" class="form-label">Название подразделения</label>
+                <input type="text" class="form-control" id="departmentNameInput" maxlength="150" />
+                <div class="text-danger small mt-2" id="departmentEditError"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Отмена</button>
+                <button type="button" class="btn btn-primary" id="saveDepartmentButton">Сохранить</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="departmentDeleteModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Подтверждение удаления</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button>
+            </div>
+            <div class="modal-body">
+                Вы действительно хотите удалить подразделение «<strong id="departmentDeleteName"></strong>»?
+                <div class="text-danger small mt-2" id="departmentDeleteError"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Отмена</button>
+                <button type="button" class="btn btn-danger" id="confirmDepartmentDeleteButton">Удалить</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+(() => {
+    const select = document.getElementById('Department');
+    if (!select) return;
+
+    const token = document.querySelector('input[name="__RequestVerificationToken"]')?.value
+        || document.querySelector('form input[name="__RequestVerificationToken"]')?.value;
+    const editModalElement = document.getElementById('departmentEditModal');
+    const deleteModalElement = document.getElementById('departmentDeleteModal');
+    const editModal = new bootstrap.Modal(editModalElement);
+    const deleteModal = new bootstrap.Modal(deleteModalElement);
+    const nameInput = document.getElementById('departmentNameInput');
+    const editError = document.getElementById('departmentEditError');
+    const deleteError = document.getElementById('departmentDeleteError');
+    let editId = null;
+    let deleteId = null;
+
+    function selectedOption() {
+        return select.selectedOptions[0];
+    }
+
+    function showError(element, message) {
+        element.textContent = message || 'Не удалось выполнить операцию.';
+    }
+
+    async function send(url, data) {
+        const body = new FormData();
+        Object.entries(data).forEach(([key, value]) => body.append(key, value));
+        if (token) body.append('__RequestVerificationToken', token);
+        const response = await fetch(url, { method: 'POST', body, headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(result.message || 'Ошибка при сохранении.');
+        return result;
+    }
+
+    function openEditor(id, name) {
+        editId = id;
+        nameInput.value = name || '';
+        editError.textContent = '';
+        document.getElementById('departmentModalTitle').textContent = id ? 'Изменить подразделение' : 'Добавить подразделение';
+        editModal.show();
+        setTimeout(() => nameInput.focus(), 150);
+    }
+
+    document.getElementById('addDepartmentButton').addEventListener('click', () => openEditor(null, ''));
+    document.getElementById('editDepartmentButton').addEventListener('click', () => {
+        const option = selectedOption();
+        if (!option || !option.value) { alert('Сначала выберите подразделение.'); return; }
+        openEditor(option.dataset.id, option.value);
+    });
+
+    document.getElementById('saveDepartmentButton').addEventListener('click', async () => {
+        const name = nameInput.value.trim();
+        if (!name) { showError(editError, 'Введите название подразделения.'); return; }
+        try {
+            const result = await send(editId ? '/Departments/Edit' : '/Departments/Create',
+                editId ? { id: editId, name } : { name });
+            if (editId) {
+                const option = Array.from(select.options).find(x => x.dataset.id === String(result.id));
+                if (option) option.remove();
+            }
+            const option = new Option(result.name, result.name, true, true);
+            option.dataset.id = result.id;
+            select.add(option);
+            select.value = result.name;
+            editModal.hide();
+        } catch (error) {
+            showError(editError, error.message);
+        }
+    });
+
+    document.getElementById('deleteDepartmentButton').addEventListener('click', () => {
+        const option = selectedOption();
+        if (!option || !option.value) { alert('Сначала выберите подразделение.'); return; }
+        deleteId = option.dataset.id;
+        document.getElementById('departmentDeleteName').textContent = option.value;
+        deleteError.textContent = '';
+        deleteModal.show();
+    });
+
+    document.getElementById('confirmDepartmentDeleteButton').addEventListener('click', async () => {
+        if (!deleteId) return;
+        try {
+            await send('/Departments/Delete', { id: deleteId });
+            const option = Array.from(select.options).find(x => x.dataset.id === String(deleteId));
+            if (option) option.remove();
+            select.value = '';
+            deleteModal.hide();
+        } catch (error) {
+            showError(deleteError, error.message);
+        }
+    });
+})();
+</script>
+<partial name="_ValidationScriptsPartial" />
+}
