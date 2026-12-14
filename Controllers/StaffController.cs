@@ -218,7 +218,7 @@ public class StaffController : Controller
             rows.Add(CsvRow(x.FullName, x.PersonnelNumber, x.StaffCategory, x.Position, x.MedicalSpecialty,
                 x.Department, x.EmploymentType, Date(x.HireDate), Date(x.TerminationDate), x.Education,
                 x.QualificationCategory, x.AccreditationNumber, Date(x.AccreditationValidUntil), Date(x.LastMedicalExamDate),
-                Date(x.NextMedicalExamDate), x.SoutClass, Date(x.SoutDate), x.IsActive ? "Работает" : "Не работает"));
+                Date(x.NextMedicalExamDate), ExcelText(x.SoutClass), Date(x.SoutDate), x.IsActive ? "Работает" : "Не работает"));
         var bytes = Encoding.UTF8.GetPreamble().Concat(Encoding.UTF8.GetBytes(string.Join("\r\n", rows))).ToArray();
         return File(bytes, "text/csv; charset=utf-8", "Sotrudniki_kliniki.csv");
     }
@@ -333,6 +333,8 @@ public class StaffController : Controller
 
     private static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
     private static string Date(DateTime? value) => value?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture) ?? "";
+    // Апостроф заставляет Excel воспринимать класс СОУТ как текст, а не преобразовывать «2» в дату.
+    private static string? ExcelText(string? value) => string.IsNullOrWhiteSpace(value) ? value : "'" + value.Trim();
 
     private static string CsvRow(params string?[] values) =>
         string.Join(";", values.Select(value =>
