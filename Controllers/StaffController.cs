@@ -54,6 +54,7 @@ public class StaffController : Controller
     {
         if (id == null) return NotFound();
         var staff = await _context.StaffMembers.AsNoTracking()
+            .Include(x => x.Accreditations.OrderBy(a => a.UploadedAt))
             .FirstOrDefaultAsync(x => x.Id == id.Value);
         return staff == null ? NotFound() : View(staff);
     }
@@ -66,10 +67,10 @@ public class StaffController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Create(StaffMember staff, IFormFile? accreditationFile, IFormFile? medicalExamFile)
+    public async Task<IActionResult> Create(StaffMember staff, List<IFormFile>? accreditationFiles, IFormFile? medicalExamFile)
     {
         Normalize(staff);
-        ValidateAccreditationFile(accreditationFile);
+        ValidateAccreditationFiles(accreditationFiles);
         ValidateMedicalExamFile(medicalExamFile);
         if (!ModelState.IsValid)
         {
@@ -83,7 +84,8 @@ public class StaffController : Controller
             await LoadDepartments();
             return View(staff);
         }
-        staff.AccreditationFilePath = await SaveAccreditationFileAsync(accreditationFile);
+        var newAccreditations = await SaveAccreditationFilesAsync(accreditationFiles);
+        staff.Accreditations = newAccreditations;
         staff.MedicalExamFilePath = await SaveMedicalExamFileAsync(medicalExamFile);
         try
         {
@@ -92,7 +94,7 @@ public class StaffController : Controller
         }
         catch
         {
-            DeleteAccreditationFile(staff.AccreditationFilePath);
+            foreach (var document in newAccreditations) DeleteAccreditationFile(document.FilePath);
             DeleteMedicalExamFile(staff.MedicalExamFilePath);
             throw;
         }
@@ -102,7 +104,7 @@ public class StaffController : Controller
     public async Task<IActionResult> Edit(int? id)
     {
         if (id == null) return NotFound();
-        var staff = await _context.StaffMembers.FindAsync(id);
+        var staff = await _context.StaffMembers.Include(x => x.Accreditations).FirstOrDefaultAsync(x => x.Id == id);
         if (staff == null) return NotFound();
         await LoadDepartments();
         return View(staff);
@@ -110,7 +112,7 @@ public class StaffController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Edit(int id, StaffMember staff, IFormFile? accreditationFile, IFormFile? medicalExamFile)
+    public async Task<IActionResult> Edit(int id, StaffMember staff, List<IFormFile>? accreditationFiles, IFormFile? medicalExamFile)
     {
         if (id != staff.Id) return NotFound();
         var existingFiles = await _context.StaffMembers.AsNoTracking()
@@ -119,15 +121,17 @@ public class StaffController : Controller
             .FirstOrDefaultAsync();
         if (existingFiles == null) return NotFound();
         var existingAccreditation = existingFiles.AccreditationFilePath;
+        var existingAccreditations = await _context.StaffAccreditations.AsNoTracking().Where(x => x.StaffMemberId == id).OrderByDescending(x => x.UploadedAt).ToListAsync();
         var existingMedicalExam = existingFiles.MedicalExamFilePath;
 
         Normalize(staff);
-        ValidateAccreditationFile(accreditationFile);
+        ValidateAccreditationFiles(accreditationFiles);
         ValidateMedicalExamFile(medicalExamFile);
         if (!ModelState.IsValid)
         {
             staff.AccreditationFilePath = existingAccreditation;
             staff.MedicalExamFilePath = existingMedicalExam;
+            staff.Accreditations = existingAccreditations;
             await LoadDepartments();
             return View(staff);
         }
@@ -137,28 +141,32 @@ public class StaffController : Controller
             ModelState.AddModelError(nameof(staff.PersonnelNumber), "Такой табельный номер уже существует.");
             staff.AccreditationFilePath = existingAccreditation;
             staff.MedicalExamFilePath = existingMedicalExam;
+            staff.Accreditations = existingAccreditations;
             await LoadDepartments();
             return View(staff);
         }
 
-        var newFilePath = await SaveAccreditationFileAsync(accreditationFile);
+        var newAccreditations = await SaveAccreditationFilesAsync(accreditationFiles);
         var newMedicalExamPath = await SaveMedicalExamFileAsync(medicalExamFile);
-        staff.AccreditationFilePath = newFilePath ?? existingAccreditation;
+        staff.AccreditationFilePath = existingAccreditation;
         staff.MedicalExamFilePath = newMedicalExamPath ?? existingMedicalExam;
         try
         {
             _context.Update(staff);
+            foreach (var document in newAccreditations)
+            {
+                document.StaffMemberId = id;
+                _context.StaffAccreditations.Add(document);
+            }
             await _context.SaveChangesAsync();
         }
         catch
         {
-            DeleteAccreditationFile(newFilePath);
+            foreach (var document in newAccreditations) DeleteAccreditationFile(document.FilePath);
             DeleteMedicalExamFile(newMedicalExamPath);
             throw;
         }
 
-        if (newFilePath != null && existingAccreditation != null)
-            DeleteAccreditationFile(existingAccreditation);
         if (newMedicalExamPath != null && existingMedicalExam != null)
             DeleteMedicalExamFile(existingMedicalExam);
 
@@ -169,13 +177,26 @@ public class StaffController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Delete(int id)
     {
-        var staff = await _context.StaffMembers.FindAsync(id);
+        var staff = await _context.StaffMembers.Include(x => x.Accreditations).FirstOrDefaultAsync(x => x.Id == id);
         if (staff == null) return NotFound();
         _context.StaffMembers.Remove(staff);
         await _context.SaveChangesAsync();
+        foreach (var document in staff.Accreditations) DeleteAccreditationFile(document.FilePath);
         DeleteAccreditationFile(staff.AccreditationFilePath);
         DeleteMedicalExamFile(staff.MedicalExamFilePath);
         return RedirectToAction(nameof(Index));
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeleteAccreditation(int id, int staffId)
+    {
+        var document = await _context.StaffAccreditations.FirstOrDefaultAsync(x => x.Id == id && x.StaffMemberId == staffId);
+        if (document == null) return NotFound();
+        _context.StaffAccreditations.Remove(document);
+        await _context.SaveChangesAsync();
+        DeleteAccreditationFile(document.FilePath);
+        return RedirectToAction(nameof(Details), new { id = staffId });
     }
 
     public async Task<IActionResult> Reports()
@@ -202,17 +223,48 @@ public class StaffController : Controller
         return File(bytes, "text/csv; charset=utf-8", "Sotrudniki_kliniki.csv");
     }
 
-    private void ValidateAccreditationFile(IFormFile? file)
+    private void ValidateAccreditationFiles(List<IFormFile>? files)
     {
-        if (file == null || file.Length == 0) return;
-
-        var extension = Path.GetExtension(Path.GetFileName(file.FileName));
-        if (!AllowedAccreditationExtensions.Contains(extension))
-            ModelState.AddModelError(nameof(StaffMember.AccreditationFilePath), "Разрешены только PDF, JPG, JPEG и PNG.");
-        if (file.Length > MaxAccreditationFileSize)
-            ModelState.AddModelError(nameof(StaffMember.AccreditationFilePath), "Размер файла не должен превышать 20 МБ.");
+        if (files == null) return;
+        foreach (var file in files.Where(x => x != null && x.Length > 0))
+        {
+            var extension = Path.GetExtension(Path.GetFileName(file.FileName));
+            if (!AllowedAccreditationExtensions.Contains(extension))
+                ModelState.AddModelError(nameof(StaffMember.AccreditationFilePath), $"Файл «{Path.GetFileName(file.FileName)}»: разрешены только PDF, JPG, JPEG и PNG.");
+            if (file.Length > MaxAccreditationFileSize)
+                ModelState.AddModelError(nameof(StaffMember.AccreditationFilePath), $"Файл «{Path.GetFileName(file.FileName)}» превышает 20 МБ.");
+        }
     }
 
+    private async Task<List<StaffAccreditation>> SaveAccreditationFilesAsync(List<IFormFile>? files)
+    {
+        var result = new List<StaffAccreditation>();
+        if (files == null) return result;
+        var directory = Path.Combine(_paths.DocsDirectory, AccreditationFolder);
+        Directory.CreateDirectory(directory);
+        try
+        {
+            foreach (var file in files.Where(x => x != null && x.Length > 0))
+            {
+                var extension = Path.GetExtension(Path.GetFileName(file.FileName)).ToLowerInvariant();
+                if (!AllowedAccreditationExtensions.Contains(extension) || file.Length > MaxAccreditationFileSize)
+                    throw new InvalidOperationException("Недопустимый файл аккредитации.");
+                var storedName = $"accreditation_{Guid.NewGuid():N}{extension}";
+                var fullPath = Path.Combine(directory, storedName);
+                await using (var stream = new FileStream(fullPath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                    await file.CopyToAsync(stream);
+                var displayName = Path.GetFileName(file.FileName);
+                if (displayName.Length > 255) displayName = displayName[^255..];
+                result.Add(new StaffAccreditation { FilePath = $"{AccreditationFolder}/{storedName}", FileName = displayName, UploadedAt = DateTime.Now });
+            }
+            return result;
+        }
+        catch
+        {
+            foreach (var document in result) DeleteAccreditationFile(document.FilePath);
+            throw;
+        }
+    }
 
     private void ValidateMedicalExamFile(IFormFile? file)
     {
@@ -240,25 +292,6 @@ public class StaffController : Controller
     }
 
     private void DeleteMedicalExamFile(string? relativePath) => DeleteAccreditationFile(relativePath);
-
-    private async Task<string?> SaveAccreditationFileAsync(IFormFile? file)
-    {
-        if (file == null || file.Length == 0) return null;
-
-        var extension = Path.GetExtension(Path.GetFileName(file.FileName)).ToLowerInvariant();
-        if (!AllowedAccreditationExtensions.Contains(extension))
-            throw new InvalidOperationException("Недопустимый формат файла аккредитации.");
-
-        var directory = Path.Combine(_paths.DocsDirectory, AccreditationFolder);
-        Directory.CreateDirectory(directory);
-
-        var fileName = $"accreditation_{Guid.NewGuid():N}{extension}";
-        var fullPath = Path.Combine(directory, fileName);
-        await using (var stream = new FileStream(fullPath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
-            await file.CopyToAsync(stream);
-
-        return $"{AccreditationFolder}/{fileName}";
-    }
 
     private void DeleteAccreditationFile(string? relativePath)
     {
