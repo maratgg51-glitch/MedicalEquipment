@@ -211,13 +211,13 @@ public class StaffController : Controller
         {
             CsvRow("ФИО", "Табельный номер", "Категория", "Должность", "Специальность",
                 "Подразделение", "Вид договора", "Дата приёма", "Дата увольнения",
-                "Образование", "Квалификационная категория", "Аккредитация действует до",
+                "Образование", "Квалификационная категория", "Номер аккредитации", "Аккредитация действует до",
                 "Последний медосмотр", "Следующий медосмотр", "Класс СОУТ", "Дата СОУТ", "Статус")
         };
         foreach (var x in staff)
             rows.Add(CsvRow(x.FullName, x.PersonnelNumber, x.StaffCategory, x.Position, x.MedicalSpecialty,
                 x.Department, x.EmploymentType, Date(x.HireDate), Date(x.TerminationDate), x.Education,
-                x.QualificationCategory, Date(x.AccreditationValidUntil), Date(x.LastMedicalExamDate),
+                x.QualificationCategory, x.AccreditationNumber, Date(x.AccreditationValidUntil), Date(x.LastMedicalExamDate),
                 Date(x.NextMedicalExamDate), x.SoutClass, Date(x.SoutDate), x.IsActive ? "Работает" : "Не работает"));
         var bytes = Encoding.UTF8.GetPreamble().Concat(Encoding.UTF8.GetBytes(string.Join("\r\n", rows))).ToArray();
         return File(bytes, "text/csv; charset=utf-8", "Sotrudniki_kliniki.csv");
