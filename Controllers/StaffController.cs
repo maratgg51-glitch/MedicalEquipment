@@ -99,6 +99,7 @@ public class StaffController : Controller
             && await _context.StaffMembers.AnyAsync(x => x.Id != id && x.PersonnelNumber == staff.PersonnelNumber))
         {
             ModelState.AddModelError(nameof(staff.PersonnelNumber), "Такой табельный номер уже существует.");
+            await LoadDepartments();
             return View(staff);
         }
         _context.Update(staff);
