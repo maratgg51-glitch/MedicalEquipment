@@ -120,6 +120,7 @@ public class StaffController : Controller
         ValidateAccreditationFile(accreditationFile);
         if (!ModelState.IsValid)
         {
+            staff.AccreditationFilePath = existing;
             await LoadDepartments();
             return View(staff);
         }
@@ -127,6 +128,7 @@ public class StaffController : Controller
             && await _context.StaffMembers.AnyAsync(x => x.Id != id && x.PersonnelNumber == staff.PersonnelNumber))
         {
             ModelState.AddModelError(nameof(staff.PersonnelNumber), "Такой табельный номер уже существует.");
+            staff.AccreditationFilePath = existing;
             await LoadDepartments();
             return View(staff);
         }
@@ -191,9 +193,9 @@ public class StaffController : Controller
 
         var extension = Path.GetExtension(Path.GetFileName(file.FileName));
         if (!AllowedAccreditationExtensions.Contains(extension))
-            ModelState.AddModelError("accreditationFile", "Разрешены только PDF, JPG, JPEG и PNG.");
+            ModelState.AddModelError(nameof(StaffMember.AccreditationFilePath), "Разрешены только PDF, JPG, JPEG и PNG.");
         if (file.Length > MaxAccreditationFileSize)
-            ModelState.AddModelError("accreditationFile", "Размер файла не должен превышать 20 МБ.");
+            ModelState.AddModelError(nameof(StaffMember.AccreditationFilePath), "Размер файла не должен превышать 20 МБ.");
     }
 
     private async Task<string?> SaveAccreditationFileAsync(IFormFile? file)
