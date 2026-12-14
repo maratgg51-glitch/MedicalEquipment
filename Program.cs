@@ -66,6 +66,7 @@ static class Program
                 var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
                 db.Database.Migrate();
                 SeedDemoStaffIfEmpty(db);
+                SeedDepartmentDirectory(db);
             }
 
             app.StartAsync().GetAwaiter().GetResult();
@@ -188,6 +189,26 @@ static class Program
         };
 
         db.StaffMembers.AddRange(demo);
+        db.SaveChanges();
+    }
+
+    // Синхронизируем подразделения старых и демонстрационных карточек со справочником.
+    private static void SeedDepartmentDirectory(ApplicationDbContext db)
+    {
+        var known = db.Departments.Select(x => x.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var names = db.StaffMembers
+            .Where(x => x.Department != null && x.Department.Trim() != "")
+            .Select(x => x.Department!)
+            .Distinct()
+            .ToList();
+
+        foreach (var name in names)
+        {
+            var normalized = name.Trim();
+            if (normalized.Length > 150 || !known.Add(normalized)) continue;
+            db.Departments.Add(new Department { Name = normalized });
+        }
+
         db.SaveChanges();
     }
 
