@@ -211,6 +211,7 @@ namespace MyMvcApp.Migrations
                     b.Property<DateTime?>("TerminationDate").HasColumnType("TEXT");
                     b.Property<string>("Education").HasMaxLength(250).HasColumnType("TEXT");
                     b.Property<string>("QualificationCategory").HasMaxLength(150).HasColumnType("TEXT");
+                    b.Property<string>("AccreditationNumber").HasMaxLength(100).HasColumnType("TEXT");
                     b.Property<DateTime?>("AccreditationValidUntil").HasColumnType("TEXT");
                     b.Property<string>("AccreditationFilePath").HasMaxLength(50000).HasColumnType("TEXT");
                     b.Property<string>("MedicalExamFilePath").HasMaxLength(50000).HasColumnType("TEXT");
