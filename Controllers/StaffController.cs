@@ -34,9 +34,8 @@ public class StaffController : Controller
         ViewBag.Status = status;
         ViewBag.Categories = await _context.StaffMembers.AsNoTracking()
             .Select(x => x.StaffCategory).Distinct().OrderBy(x => x).ToListAsync();
-        ViewBag.Departments = await _context.StaffMembers.AsNoTracking()
-            .Where(x => x.Department != null && x.Department != "")
-            .Select(x => x.Department!).Distinct().OrderBy(x => x).ToListAsync();
+        ViewBag.Departments = await _context.Departments.AsNoTracking()
+            .OrderBy(x => x.Name).Select(x => x.Name).ToListAsync();
         return View(await query.OrderBy(x => x.FullName).ToListAsync());
     }
 
@@ -45,17 +44,27 @@ public class StaffController : Controller
         if (id == null) return NotFound();
         var staff = await _context.StaffMembers.AsNoTracking()
             .FirstOrDefaultAsync(x => x.Id == id.Value);
-        return staff == null ? NotFound() : View(staff);
+        if (staff == null) return NotFound();
+        await LoadDepartments();
+        return View(staff);
     }
 
-    public IActionResult Create() => View(new StaffMember());
+    public async Task<IActionResult> Create()
+    {
+        await LoadDepartments();
+        return View(new StaffMember());
+    }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(StaffMember staff)
     {
         Normalize(staff);
-        if (!ModelState.IsValid) return View(staff);
+        if (!ModelState.IsValid)
+        {
+            await LoadDepartments();
+            return View(staff);
+        }
         if (!string.IsNullOrWhiteSpace(staff.PersonnelNumber)
             && await _context.StaffMembers.AnyAsync(x => x.PersonnelNumber == staff.PersonnelNumber))
         {
@@ -80,7 +89,11 @@ public class StaffController : Controller
     {
         if (id != staff.Id) return NotFound();
         Normalize(staff);
-        if (!ModelState.IsValid) return View(staff);
+        if (!ModelState.IsValid)
+        {
+            await LoadDepartments();
+            return View(staff);
+        }
         if (!string.IsNullOrWhiteSpace(staff.PersonnelNumber)
             && await _context.StaffMembers.AnyAsync(x => x.Id != id && x.PersonnelNumber == staff.PersonnelNumber))
         {
@@ -125,6 +138,12 @@ public class StaffController : Controller
                 Date(x.NextMedicalExamDate), x.SoutClass, Date(x.SoutDate), x.IsActive ? "Работает" : "Не работает"));
         var bytes = Encoding.UTF8.GetPreamble().Concat(Encoding.UTF8.GetBytes(string.Join("\r\n", rows))).ToArray();
         return File(bytes, "text/csv; charset=utf-8", "Sotrudniki_kliniki.csv");
+    }
+
+    private async Task LoadDepartments()
+    {
+        ViewBag.DepartmentOptions = await _context.Departments.AsNoTracking()
+            .OrderBy(x => x.Name).ToListAsync();
     }
 
     private static void Normalize(StaffMember staff)
