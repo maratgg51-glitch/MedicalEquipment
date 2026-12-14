@@ -39,15 +39,34 @@
             <div class="col-md-6"><div class="text-muted small">Образование</div>@(Model.Education ?? "Не указано")</div>
             <div class="col-md-6"><div class="text-muted small">Квалификационная категория</div>@(Model.QualificationCategory ?? "Не указана")</div>
             <div class="col-md-6"><div class="text-muted small">Аккредитация / сертификат действует до</div>@Show(Model.AccreditationValidUntil)</div>
-            <div class="col-md-6">
-                <div class="text-muted small">Скан-копия аккредитации</div>
-                @if (!string.IsNullOrWhiteSpace(Model.AccreditationFilePath))
+            <div class="col-12">
+                <div class="text-muted small mb-2">Аккредитации</div>
+                @if (Model.Accreditations.Any())
                 {
-                    <a href="@Url.Content("~/docs/" + Model.AccreditationFilePath)" target="_blank" rel="noopener">Открыть документ</a>
+                    <ul class="list-group">
+                        @foreach (var document in Model.Accreditations.OrderByDescending(x => x.UploadedAt))
+                        {
+                            <li class="list-group-item d-flex justify-content-between align-items-center gap-2">
+                                <a href="@Url.Content("~/docs/" + document.FilePath)" target="_blank" rel="noopener">@document.FileName</a>
+                                <div class="d-flex align-items-center gap-2">
+                                    <span class="text-muted small">@document.UploadedAt.ToString("dd.MM.yyyy")</span>
+                                    <form asp-action="DeleteAccreditation" method="post" class="m-0" onsubmit="return confirm('Удалить эту аккредитацию?');">
+                                        <input type="hidden" name="id" value="@document.Id" />
+                                        <input type="hidden" name="staffId" value="@Model.Id" />
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">Удалить</button>
+                                    </form>
+                                </div>
+                            </li>
+                        }
+                    </ul>
+                }
+                else if (!string.IsNullOrWhiteSpace(Model.AccreditationFilePath))
+                {
+                    <a href="@Url.Content("~/docs/" + Model.AccreditationFilePath)" target="_blank" rel="noopener">Открыть ранее прикреплённый документ</a>
                 }
                 else
                 {
-                    <span>Не прикреплён</span>
+                    <span>Не прикреплены</span>
                 }
             </div>
         </div>
