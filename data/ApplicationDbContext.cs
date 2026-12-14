@@ -14,7 +14,8 @@ namespace MyMvcApp.Data
         public DbSet<MedicalEquipment> MedicalEquipments { get; set; }
         public DbSet<StaffMember> StaffMembers { get; set; }
         public DbSet<MaintenanceRecord> MaintenanceRecords { get; set; }
-        public DbSet<Department> Departments { get; set; } 
+        public DbSet<Department> Departments { get; set; }
+        public DbSet<StaffAccreditation> StaffAccreditations { get; set; } 
         
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -25,6 +26,8 @@ namespace MyMvcApp.Data
             modelBuilder.Entity<StaffMember>().ToTable("staff_members");
             modelBuilder.Entity<MaintenanceRecord>().ToTable("maintenance_records");
             modelBuilder.Entity<Department>().ToTable("departments");
+            modelBuilder.Entity<StaffAccreditation>().ToTable("staff_accreditations");
+            modelBuilder.Entity<StaffAccreditation>().HasOne(x => x.StaffMember).WithMany(x => x.Accreditations).HasForeignKey(x => x.StaffMemberId).OnDelete(DeleteBehavior.Cascade);
             modelBuilder.Entity<Department>().HasIndex(x => x.Name).IsUnique();
         }
     }
