@@ -32,6 +32,8 @@ public class StaffMember
     public string? Education { get; set; }
     [StringLength(150), Display(Name = "Квалификационная категория")]
     public string? QualificationCategory { get; set; }
+    [StringLength(100), Display(Name = "Номер аккредитации")]
+    public string? AccreditationNumber { get; set; }
     [DataType(DataType.Date), Display(Name = "Аккредитация / сертификат действует до")]
     public DateTime? AccreditationValidUntil { get; set; }
     [StringLength(50000), Display(Name = "Скан-копия аккредитации")]
