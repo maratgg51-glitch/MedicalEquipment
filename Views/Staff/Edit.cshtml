@@ -70,6 +70,17 @@
             <span asp-validation-for="AccreditationFilePath" class="text-danger"></span>
             <div class="form-text">PDF, JPG или PNG. Максимальный размер — 20 МБ.</div>
         </div>
+        <div class="col-md-6">
+            <label for="medicalExamFile" class="form-label">Скан-копия медосмотра</label>
+            @if (!string.IsNullOrWhiteSpace(Model.MedicalExamFilePath))
+            {
+                <div class="small mb-1"><a href="@Url.Content("~/docs/" + Model.MedicalExamFilePath)" target="_blank" rel="noopener">Открыть прикреплённый документ</a></div>
+                <div class="form-text">Чтобы заменить документ, выберите новый файл.</div>
+            }
+            <input type="file" id="medicalExamFile" name="medicalExamFile" class="form-control" accept=".pdf,.jpg,.jpeg,.png" />
+            <span asp-validation-for="MedicalExamFilePath" class="text-danger"></span>
+            <div class="form-text">PDF, JPG или PNG. Максимальный размер — 20 МБ.</div>
+        </div>
         <div class="col-md-4"><label asp-for="LastMedicalExamDate" class="form-label"></label><input asp-for="LastMedicalExamDate" type="date" class="form-control" /></div>
         <div class="col-md-4"><label asp-for="NextMedicalExamDate" class="form-label"></label><input asp-for="NextMedicalExamDate" type="date" class="form-control" /></div>
         <div class="col-md-6"><label asp-for="SoutClass" class="form-label"></label><input asp-for="SoutClass" class="form-control" placeholder="Например, 2, 3.1, 3.2, 3.3, 3.4, 4" /></div>
