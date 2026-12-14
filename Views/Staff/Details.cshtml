@@ -60,6 +60,17 @@
         <div class="row g-3">
             <div class="col-md-4"><div class="text-muted small">Последний медосмотр</div>@Show(Model.LastMedicalExamDate)</div>
             <div class="col-md-4"><div class="text-muted small">Следующий медосмотр</div>@Show(Model.NextMedicalExamDate)</div>
+            <div class="col-md-6">
+                <div class="text-muted small">Скан-копия медосмотра</div>
+                @if (!string.IsNullOrWhiteSpace(Model.MedicalExamFilePath))
+                {
+                    <a href="@Url.Content("~/docs/" + Model.MedicalExamFilePath)" target="_blank" rel="noopener">Открыть документ</a>
+                }
+                else
+                {
+                    <span>Не прикреплён</span>
+                }
+            </div>
             <div class="col-md-4"><div class="text-muted small">Класс условий труда</div>@(Model.SoutClass ?? "Не указан")</div>
             <div class="col-md-4"><div class="text-muted small">Дата СОУТ рабочего места</div>@Show(Model.SoutDate)</div>
         </div>
