@@ -38,6 +38,7 @@
         <div class="row g-3">
             <div class="col-md-6"><div class="text-muted small">Образование</div>@(Model.Education ?? "Не указано")</div>
             <div class="col-md-6"><div class="text-muted small">Квалификационная категория</div>@(Model.QualificationCategory ?? "Не указана")</div>
+            <div class="col-md-6"><div class="text-muted small">Номер аккредитации</div>@(Model.AccreditationNumber ?? "Не указан")</div>
             <div class="col-md-6"><div class="text-muted small">Аккредитация / сертификат действует до</div>@Show(Model.AccreditationValidUntil)</div>
             <div class="col-12">
                 <div class="text-muted small mb-2">Аккредитации</div>
