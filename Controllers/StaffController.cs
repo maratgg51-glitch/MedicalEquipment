@@ -93,7 +93,6 @@ public class StaffController : Controller
         catch
         {
             DeleteAccreditationFile(staff.AccreditationFilePath);
-        DeleteMedicalExamFile(staff.MedicalExamFilePath);
             DeleteMedicalExamFile(staff.MedicalExamFilePath);
             throw;
         }
@@ -175,6 +174,7 @@ public class StaffController : Controller
         _context.StaffMembers.Remove(staff);
         await _context.SaveChangesAsync();
         DeleteAccreditationFile(staff.AccreditationFilePath);
+        DeleteMedicalExamFile(staff.MedicalExamFilePath);
         return RedirectToAction(nameof(Index));
     }
 
