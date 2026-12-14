@@ -1,5 +1,6 @@
 @model IEnumerable<MyMvcApp.Models.Department>
 @{ ViewData["Title"]="Справочник подразделений и кабинетов"; var departments=Model.ToList(); }
+@Html.AntiForgeryToken()
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3"><h1>Справочник подразделений и кабинетов</h1><div class="d-flex gap-2"><button class="btn btn-primary" id="addDepartment" type="button">Добавить подразделение</button><a asp-controller="Staff" asp-action="Index" class="btn btn-outline-secondary">К сотрудникам</a></div></div>
 <div class="table-responsive"><table class="table table-bordered align-middle"><thead class="table-light"><tr><th>Подразделение</th><th>Кабинет</th><th>Положение о подразделении</th></tr></thead><tbody>
 @foreach(var d in departments){var rooms=d.Rooms.OrderBy(x=>x.Name).ToList();var count=Math.Max(rooms.Count,1);for(var i=0;i<count;i++){<tr>
