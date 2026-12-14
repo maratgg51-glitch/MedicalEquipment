@@ -170,6 +170,15 @@ namespace MyMvcApp.Migrations
                     b.Navigation("MaintenanceRecords");
                 });
 
+            modelBuilder.Entity("MyMvcApp.Models.Department", b =>
+                {
+                    b.Property<int>("Id").ValueGeneratedOnAdd().HasColumnType("INTEGER");
+                    b.Property<string>("Name").IsRequired().HasMaxLength(150).HasColumnType("TEXT");
+                    b.HasKey("Id");
+                    b.HasIndex("Name").IsUnique();
+                    b.ToTable("departments", (string)null);
+                });
+
             modelBuilder.Entity("MyMvcApp.Models.StaffMember", b =>
                 {
                     b.Property<int>("Id").ValueGeneratedOnAdd().HasColumnType("INTEGER");
