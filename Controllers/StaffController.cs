@@ -44,9 +44,7 @@ public class StaffController : Controller
         if (id == null) return NotFound();
         var staff = await _context.StaffMembers.AsNoTracking()
             .FirstOrDefaultAsync(x => x.Id == id.Value);
-        if (staff == null) return NotFound();
-        await LoadDepartments();
-        return View(staff);
+        return staff == null ? NotFound() : View(staff);
     }
 
     public async Task<IActionResult> Create()
@@ -69,6 +67,7 @@ public class StaffController : Controller
             && await _context.StaffMembers.AnyAsync(x => x.PersonnelNumber == staff.PersonnelNumber))
         {
             ModelState.AddModelError(nameof(staff.PersonnelNumber), "Такой табельный номер уже существует.");
+            await LoadDepartments();
             return View(staff);
         }
         _context.StaffMembers.Add(staff);
@@ -80,7 +79,9 @@ public class StaffController : Controller
     {
         if (id == null) return NotFound();
         var staff = await _context.StaffMembers.FindAsync(id);
-        return staff == null ? NotFound() : View(staff);
+        if (staff == null) return NotFound();
+        await LoadDepartments();
+        return View(staff);
     }
 
     [HttpPost]
