@@ -60,15 +60,10 @@
         <div class="col-md-6"><label asp-for="QualificationCategory" class="form-label"></label><input asp-for="QualificationCategory" class="form-control" /></div>
         <div class="col-md-4"><label asp-for="AccreditationValidUntil" class="form-label"></label><input asp-for="AccreditationValidUntil" type="date" class="form-control" /></div>
         <div class="col-md-6">
-            <label for="accreditationFile" class="form-label">Скан-копия аккредитации</label>
-            @if (!string.IsNullOrWhiteSpace(Model.AccreditationFilePath))
-            {
-                <div class="small mb-1"><a href="@Url.Content("~/docs/" + Model.AccreditationFilePath)" target="_blank" rel="noopener">Открыть прикреплённый документ</a></div>
-                <div class="form-text">Чтобы заменить документ, выберите новый файл.</div>
-            }
-            <input type="file" id="accreditationFile" name="accreditationFile" class="form-control" accept=".pdf,.jpg,.jpeg,.png" />
+            <label for="accreditationFiles" class="form-label">Скан-копии аккредитаций</label>
+            <input type="file" id="accreditationFiles" name="accreditationFiles" class="form-control" accept=".pdf,.jpg,.jpeg,.png" multiple />
             <span asp-validation-for="AccreditationFilePath" class="text-danger"></span>
-            <div class="form-text">PDF, JPG или PNG. Максимальный размер — 20 МБ.</div>
+            <div class="form-text">Можно выбрать несколько файлов сразу. PDF, JPG или PNG, каждый до 20 МБ.</div>
         </div>
         <div class="col-md-6">
             <label for="medicalExamFile" class="form-label">Скан-копия медосмотра</label>
