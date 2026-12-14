@@ -8,9 +8,19 @@ namespace MyMvcApp.Controllers;
 
 public class StaffController : Controller
 {
-    private readonly ApplicationDbContext _context;
+    private const string AccreditationFolder = "staff-accreditations";
+    private const long MaxAccreditationFileSize = 20 * 1024 * 1024;
+    private static readonly HashSet<string> AllowedAccreditationExtensions =
+        new(StringComparer.OrdinalIgnoreCase) { ".pdf", ".jpg", ".jpeg", ".png" };
 
-    public StaffController(ApplicationDbContext context) => _context = context;
+    private readonly ApplicationDbContext _context;
+    private readonly AppPaths _paths;
+
+    public StaffController(ApplicationDbContext context, AppPaths paths)
+    {
+        _context = context;
+        _paths = paths;
+    }
 
     public async Task<IActionResult> Index(string? search, string? category, string? department, string? status)
     {
@@ -55,9 +65,10 @@ public class StaffController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Create(StaffMember staff)
+    public async Task<IActionResult> Create(StaffMember staff, IFormFile? accreditationFile)
     {
         Normalize(staff);
+        ValidateAccreditationFile(accreditationFile);
         if (!ModelState.IsValid)
         {
             await LoadDepartments();
@@ -70,8 +81,17 @@ public class StaffController : Controller
             await LoadDepartments();
             return View(staff);
         }
-        _context.StaffMembers.Add(staff);
-        await _context.SaveChangesAsync();
+        staff.AccreditationFilePath = await SaveAccreditationFileAsync(accreditationFile);
+        try
+        {
+            _context.StaffMembers.Add(staff);
+            await _context.SaveChangesAsync();
+        }
+        catch
+        {
+            DeleteAccreditationFile(staff.AccreditationFilePath);
+            throw;
+        }
         return RedirectToAction(nameof(Index));
     }
 
@@ -86,10 +106,18 @@ public class StaffController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Edit(int id, StaffMember staff)
+    public async Task<IActionResult> Edit(int id, StaffMember staff, IFormFile? accreditationFile)
     {
         if (id != staff.Id) return NotFound();
+        var existing = await _context.StaffMembers.AsNoTracking()
+            .Where(x => x.Id == id)
+            .Select(x => x.AccreditationFilePath)
+            .FirstOrDefaultAsync();
+        if (existing == null && !await _context.StaffMembers.AnyAsync(x => x.Id == id))
+            return NotFound();
+
         Normalize(staff);
+        ValidateAccreditationFile(accreditationFile);
         if (!ModelState.IsValid)
         {
             await LoadDepartments();
@@ -102,8 +130,23 @@ public class StaffController : Controller
             await LoadDepartments();
             return View(staff);
         }
-        _context.Update(staff);
-        await _context.SaveChangesAsync();
+
+        var newFilePath = await SaveAccreditationFileAsync(accreditationFile);
+        staff.AccreditationFilePath = newFilePath ?? existing;
+        try
+        {
+            _context.Update(staff);
+            await _context.SaveChangesAsync();
+        }
+        catch
+        {
+            DeleteAccreditationFile(newFilePath);
+            throw;
+        }
+
+        if (newFilePath != null && existing != null)
+            DeleteAccreditationFile(existing);
+
         return RedirectToAction(nameof(Index));
     }
 
@@ -140,6 +183,55 @@ public class StaffController : Controller
                 Date(x.NextMedicalExamDate), x.SoutClass, Date(x.SoutDate), x.IsActive ? "Работает" : "Не работает"));
         var bytes = Encoding.UTF8.GetPreamble().Concat(Encoding.UTF8.GetBytes(string.Join("\r\n", rows))).ToArray();
         return File(bytes, "text/csv; charset=utf-8", "Sotrudniki_kliniki.csv");
+    }
+
+    private void ValidateAccreditationFile(IFormFile? file)
+    {
+        if (file == null || file.Length == 0) return;
+
+        var extension = Path.GetExtension(Path.GetFileName(file.FileName));
+        if (!AllowedAccreditationExtensions.Contains(extension))
+            ModelState.AddModelError("accreditationFile", "Разрешены только PDF, JPG, JPEG и PNG.");
+        if (file.Length > MaxAccreditationFileSize)
+            ModelState.AddModelError("accreditationFile", "Размер файла не должен превышать 20 МБ.");
+    }
+
+    private async Task<string?> SaveAccreditationFileAsync(IFormFile? file)
+    {
+        if (file == null || file.Length == 0) return null;
+
+        var extension = Path.GetExtension(Path.GetFileName(file.FileName)).ToLowerInvariant();
+        if (!AllowedAccreditationExtensions.Contains(extension))
+            throw new InvalidOperationException("Недопустимый формат файла аккредитации.");
+
+        var directory = Path.Combine(_paths.DocsDirectory, AccreditationFolder);
+        Directory.CreateDirectory(directory);
+
+        var fileName = $"accreditation_{Guid.NewGuid():N}{extension}";
+        var fullPath = Path.Combine(directory, fileName);
+        await using (var stream = new FileStream(fullPath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            await file.CopyToAsync(stream);
+
+        return $"{AccreditationFolder}/{fileName}";
+    }
+
+    private void DeleteAccreditationFile(string? relativePath)
+    {
+        if (string.IsNullOrWhiteSpace(relativePath)) return;
+
+        var docsRoot = Path.GetFullPath(_paths.DocsDirectory) + Path.DirectorySeparatorChar;
+        var fullPath = Path.GetFullPath(Path.Combine(docsRoot, relativePath));
+        if (!fullPath.StartsWith(docsRoot, StringComparison.OrdinalIgnoreCase)) return;
+
+        try
+        {
+            if (System.IO.File.Exists(fullPath))
+                System.IO.File.Delete(fullPath);
+        }
+        catch
+        {
+            // Не прерываем работу приложения, если файл временно занят.
+        }
     }
 
     private async Task LoadDepartments()
