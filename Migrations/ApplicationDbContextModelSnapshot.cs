@@ -179,6 +179,22 @@ namespace MyMvcApp.Migrations
                     b.ToTable("departments", (string)null);
                 });
 
+            modelBuilder.Entity("MyMvcApp.Models.StaffAccreditation", b =>
+                {
+                    b.Property<int>("Id").ValueGeneratedOnAdd().HasColumnType("INTEGER");
+                    b.Property<int>("StaffMemberId").HasColumnType("INTEGER");
+                    b.Property<string>("FilePath").IsRequired().HasMaxLength(50000).HasColumnType("TEXT");
+                    b.Property<string>("FileName").IsRequired().HasMaxLength(255).HasColumnType("TEXT");
+                    b.Property<DateTime>("UploadedAt").HasColumnType("TEXT");
+                    b.HasKey("Id");
+                    b.HasIndex("StaffMemberId");
+                    b.ToTable("staff_accreditations", (string)null);
+                });
+            modelBuilder.Entity("MyMvcApp.Models.StaffAccreditation", b =>
+                {
+                    b.HasOne("MyMvcApp.Models.StaffMember", "StaffMember").WithMany("Accreditations").HasForeignKey("StaffMemberId").OnDelete(DeleteBehavior.Cascade).IsRequired();
+                    b.Navigation("StaffMember");
+                });
             modelBuilder.Entity("MyMvcApp.Models.StaffMember", b =>
                 {
                     b.Property<int>("Id").ValueGeneratedOnAdd().HasColumnType("INTEGER");
@@ -203,6 +219,8 @@ namespace MyMvcApp.Migrations
                     b.Property<bool>("IsActive").HasColumnType("INTEGER");
                     b.Property<string>("Notes").HasMaxLength(5000).HasColumnType("TEXT");
                     b.HasKey("Id");
+                    b.HasMany("MyMvcApp.Models.StaffAccreditation", "Accreditations").WithOne("StaffMember").HasForeignKey("StaffMemberId").OnDelete(DeleteBehavior.Cascade).IsRequired();
+                    b.Navigation("Accreditations");
                     b.ToTable("staff_members", (string)null);
                 });
 
