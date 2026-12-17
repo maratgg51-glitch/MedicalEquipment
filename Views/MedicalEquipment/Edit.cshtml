@@ -182,15 +182,27 @@
                         <span asp-validation-for="MaintenanceNotes" class="text-danger"></span>
                     </div>
                     <div class="row">
-                        <div class="col-md-4 mb-3">
+                        <div class="col-md-6 mb-3">
                             <label asp-for="MaintenanceOrganization" class="form-label"></label>
                             <input asp-for="MaintenanceOrganization" class="form-control" maxlength="10000" />
                             <span asp-validation-for="MaintenanceOrganization" class="text-danger"></span>
                         </div>
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="MaintenanceOrganizationLicenseNumber" class="form-label"></label>
+                            <input asp-for="MaintenanceOrganizationLicenseNumber" class="form-control" maxlength="5000" />
+                            <span asp-validation-for="MaintenanceOrganizationLicenseNumber" class="text-danger"></span>
+                        </div>
+                    </div>
+                    <div class="row">
                         <div class="col-md-4 mb-3">
                             <label asp-for="MaintenanceContractNumber" class="form-label"></label>
                             <input asp-for="MaintenanceContractNumber" class="form-control" maxlength="5000" />
                             <span asp-validation-for="MaintenanceContractNumber" class="text-danger"></span>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label asp-for="MaintenanceContractValidFrom" class="form-label"></label>
+                            <input asp-for="MaintenanceContractValidFrom" type="date" class="form-control" />
+                            <span asp-validation-for="MaintenanceContractValidFrom" class="text-danger"></span>
                         </div>
                         <div class="col-md-4 mb-3">
                             <label asp-for="MaintenanceContractValidUntil" class="form-label"></label>
