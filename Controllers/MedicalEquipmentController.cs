@@ -292,7 +292,7 @@ namespace MyMvcApp.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Edit(
             int id,
-            [Bind("Id,Name,Komplect,Manufacturer,Model,CountryOfOrigin,InventoryType,RegistrationNumber,SerialNumber,InventoryNumber,Barcode,ClassRisk,OkofCode,TechnicalSpecification,ReleaseDate,CommissioningDate,DecommissioningDate,Location,ResponsiblePerson,LastMaintenanceDate,NextMaintenanceDate,MaintenanceNotes,MaintenanceOrganization,MaintenanceContractNumber,MaintenanceContractValidUntil,IsActive,Notes")] MedicalEquipment equipment,
+            [Bind("Id,Name,Komplect,Manufacturer,Model,CountryOfOrigin,InventoryType,RegistrationNumber,SerialNumber,InventoryNumber,Barcode,ClassRisk,OkofCode,TechnicalSpecification,ReleaseDate,CommissioningDate,DecommissioningDate,Location,ResponsiblePerson,LastMaintenanceDate,NextMaintenanceDate,MaintenanceNotes,MaintenanceOrganization,MaintenanceOrganizationLicenseNumber,MaintenanceContractNumber,MaintenanceContractValidFrom,MaintenanceContractValidUntil,IsActive,Notes")] MedicalEquipment equipment,
             IFormFile? manualFile,
             IFormFile? certificateFile,
             IFormFile? maintenanceContractFile,
