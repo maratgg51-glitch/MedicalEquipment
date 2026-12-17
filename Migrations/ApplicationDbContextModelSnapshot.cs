@@ -78,11 +78,18 @@ namespace MyMvcApp.Migrations
                         .HasMaxLength(5000)
                         .HasColumnType("TEXT");
 
+                    b.Property<DateTime?>("MaintenanceContractValidFrom")
+                        .HasColumnType("TEXT");
+
                     b.Property<DateTime?>("MaintenanceContractValidUntil")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("MaintenanceOrganization")
                         .HasMaxLength(10000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("MaintenanceOrganizationLicenseNumber")
+                        .HasMaxLength(5000)
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Location")

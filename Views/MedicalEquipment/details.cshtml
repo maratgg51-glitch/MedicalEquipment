@@ -171,6 +171,15 @@
                         <span class="text-muted">Не назначено</span>
                     }
                 </p>
+                <p><strong>Организация, проводящая ТО:</strong> @Html.DisplayFor(model => model.MaintenanceOrganization)</p>
+                <p><strong>Номер лицензии организации ТО:</strong> @Html.DisplayFor(model => model.MaintenanceOrganizationLicenseNumber)</p>
+                <p><strong>Номер договора на ТО:</strong> @Html.DisplayFor(model => model.MaintenanceContractNumber)</p>
+                <p><strong>Договор действует с:</strong>
+                    @(equipment.MaintenanceContractValidFrom.HasValue ? equipment.MaintenanceContractValidFrom.Value.ToString("dd.MM.yyyy") : "Не указана")
+                </p>
+                <p><strong>Договор действует до:</strong>
+                    @(equipment.MaintenanceContractValidUntil.HasValue ? equipment.MaintenanceContractValidUntil.Value.ToString("dd.MM.yyyy") : "Не указана")
+                </p>
                 <p><strong>Примечания по обслуживанию:</strong><br>@Html.DisplayFor(model => model.MaintenanceNotes)</p>
             </div>
         </div>
