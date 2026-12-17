@@ -102,8 +102,16 @@ public class MedicalEquipment
     public string? MaintenanceOrganization { get; set; }
 
     [StringLength(5000)]
+    [Display(Name = "Номер лицензии организации, осуществляющей ТО")]
+    public string? MaintenanceOrganizationLicenseNumber { get; set; }
+
+    [StringLength(5000)]
     [Display(Name = "Номер договора на ТО")]
     public string? MaintenanceContractNumber { get; set; }
+
+    [DataType(DataType.Date)]
+    [Display(Name = "Дата начала действия договора")]
+    public DateTime? MaintenanceContractValidFrom { get; set; }
 
     [DataType(DataType.Date)]
     [Display(Name = "Срок действия договора")]
