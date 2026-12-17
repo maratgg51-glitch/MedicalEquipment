@@ -229,6 +229,12 @@ static class Program
 
         builder.Services.AddControllersWithViews();
         builder.Services.AddSingleton(paths); // пути UserData — в контроллеры через DI
+        // Необязательный AI-клиент обращается только к локальной службе Ollama.
+        builder.Services.AddHttpClient("LocalOllama", client =>
+        {
+            client.BaseAddress = new Uri("http://127.0.0.1:11434/");
+            client.Timeout = TimeSpan.FromSeconds(90);
+        });
 
         builder.Services.AddDbContext<ApplicationDbContext>(options => options
             .UseSqlite(paths.ConnectionString)
