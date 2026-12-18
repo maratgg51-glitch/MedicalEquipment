@@ -194,6 +194,8 @@
                 data-responsible-person="@item.ResponsiblePerson"
                 data-last-maintenance-date="@(item.LastMaintenanceDate?.ToString("yyyy-MM-dd") ?? "")"
                 data-maintenance-notes="@item.MaintenanceNotes"
+                data-maintenance-organization="@item.MaintenanceOrganization"
+                data-maintenance-contract-number="@item.MaintenanceContractNumber"
                 data-komplect="@item.Komplect"
                 data-notes="@item.Notes">
                 <td><span class="fw-semibold">@item.Name</span> <button type="button" class="btn btn-sm btn-outline-primary equipment-history-link ms-2" data-history-url="@Url.Action("MaintenanceHistory", new { id = item.Id })" data-equipment-name="@item.Name"><i class="bi bi-journal-text"></i> Журнал ТО</button></td>
@@ -379,6 +381,8 @@ th{background:#eee}
                 ['Ответственный сотрудник', 'responsiblePerson'],
                 ['Дата последнего ТО', 'lastMaintenanceDate'],
                 ['Дата планового ТО', 'maintenanceDate'],
+                ['Организация, проводящая ТО', 'maintenanceOrganization'],
+                ['Номер договора на ТО', 'maintenanceContractNumber'],
                 ['Примечания по обслуживанию', 'maintenanceNotes'],
                 ['Комплектующие', 'komplect'],
                 ['В эксплуатации', 'active'],
