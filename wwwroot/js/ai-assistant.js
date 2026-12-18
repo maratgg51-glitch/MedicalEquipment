@@ -49,7 +49,7 @@ async function runLocalAction(msg){
  if(await runMutationCommand(msg))return true;
  const lower=msg.toLowerCase();
  if(/экспорт|выгруз|скачай|сформируй.*(excel|эксель|отч[её]т)/i.test(msg)){
-  const type=/сотрудник|персонал|работник/i.test(lower)?'staff':/договор/i.test(lower)?'contracts':/журнал то|истори.*то|обслуживан/i.test(lower)?'maintenance':'equipment';
+  const type=/сотрудник|персонал|работник/i.test(lower)?'staff':/договор/i.test(lower)?'contracts':/журнал то|истори.*то|обслуживан|\\bто\\b/i.test(lower)?'maintenance':'equipment';
   history.push({role:'user',content:msg});add('user',msg);
   const note='Готовлю файл отчёта. Если загрузка не началась, повторите запрос.';
   history.push({role:'assistant',content:note});add('assistant',note);save();
