@@ -76,18 +76,18 @@ public sealed class AiController(IHttpClientFactory factory, ApplicationDbContex
         if (string.IsNullOrWhiteSpace(reply)) return null;
 
         // DeepSeek-R1 иногда добавляет внутренний блок рассуждений в текст ответа.
-        reply = Regex.Replace(reply, @"<think>[\\s\\S]*?</think>", "", RegexOptions.IgnoreCase).Trim();
-        reply = Regex.Replace(reply, @"^\\s*(?:Thinking\\.{0,3}|Размышление\\.{0,3})\\s*", "", RegexOptions.IgnoreCase).Trim();
+        reply = Regex.Replace(reply, @"<think>[\s\S]*?</think>", "", RegexOptions.IgnoreCase).Trim();
+        reply = Regex.Replace(reply, @"^\s*(?:Thinking\.{0,3}|Размышление\.{0,3})\s*", "", RegexOptions.IgnoreCase).Trim();
 
         var explicitlyRequestsCode = Regex.IsMatch(userMessage,
-            @"\\b(код|программ\\w*|json|sql|регулярн\\w* выражен\\w*|команд\\w* для терминал\\w*)\\b",
+            @"\b(код|программ\w*|json|sql|регулярн\w* выражен\w*|команд\w* для терминал\w*)\b",
             RegexOptions.IgnoreCase);
 
         // Не показываем случайный технический дамп вместо ответа на обычный вопрос.
         if (!explicitlyRequestsCode &&
-            (Regex.IsMatch(reply, @"^\\s*[`]{3}") ||
-             Regex.IsMatch(reply, @"^\\s*[\\{\\[]") ||
-             Regex.IsMatch(reply, @"(?im)^\\s*(?:\\{|\\[)?\\s*""?(?:name|model|product|equipment|staff|command|type)""?\\s*:")))
+            (Regex.IsMatch(reply, @"^\s*[`]{3}") ||
+             Regex.IsMatch(reply, @"^\s*[\{\[]") ||
+             Regex.IsMatch(reply, @"(?im)^\s*(?:\{|\[)?\s*""?(?:name|model|product|equipment|staff|command|type)""?\s*:")))
         {
             return "Я понял вопрос, но не смог сформулировать нормальный текстовый ответ. Попробуй задать его немного иначе — я отвечу обычными словами.";
         }
