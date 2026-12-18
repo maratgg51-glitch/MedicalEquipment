@@ -130,6 +130,14 @@ public sealed class AiDataController(ApplicationDbContext db) : ControllerBase
         if (input.Confirmed != true) return BadRequest(new { error = "Требуется подтверждение изменения записи." });
         var item = await db.MedicalEquipments.FirstOrDefaultAsync(x => x.Id == id, ct);
         if (item == null) return NotFound(new { error = "Оборудование не найдено." });
+        if (input.Name != null && string.IsNullOrWhiteSpace(input.Name))
+            return BadRequest(new { error = "Наименование оборудования не может быть пустым." });
+        if (!HasAnyValue(input.Name, input.InventoryNumber, input.RegistrationNumber, input.SerialNumber,
+            input.Manufacturer, input.Model, input.InventoryType, input.ClassRisk, input.Location,
+            input.ResponsiblePerson, input.NextMaintenanceDate, input.MaintenanceOrganization,
+            input.MaintenanceOrganizationLicenseNumber, input.MaintenanceContractNumber,
+            input.MaintenanceContractValidFrom, input.MaintenanceContractValidUntil, input.IsActive))
+            return BadRequest(new { error = "Укажите хотя бы одно поле для изменения." });
         if (!string.IsNullOrWhiteSpace(input.InventoryNumber))
         {
             var number = input.InventoryNumber.Trim();
@@ -164,8 +172,17 @@ public sealed class AiDataController(ApplicationDbContext db) : ControllerBase
         if (input.Confirmed != true) return BadRequest(new { error = "Требуется подтверждение изменения записи." });
         var item = await db.StaffMembers.FirstOrDefaultAsync(x => x.Id == id, ct);
         if (item == null) return NotFound(new { error = "Сотрудник не найден." });
+        if (input.FullName != null && string.IsNullOrWhiteSpace(input.FullName))
+            return BadRequest(new { error = "ФИО сотрудника не может быть пустым." });
+        if (input.StaffCategory != null && string.IsNullOrWhiteSpace(input.StaffCategory))
+            return BadRequest(new { error = "Категория сотрудника не может быть пустой." });
+        if (!HasAnyValue(input.FullName, input.PersonnelNumber, input.StaffCategory, input.Position,
+            input.MedicalSpecialty, input.Department, input.EmploymentType, input.AccreditationNumber,
+            input.AccreditationValidUntil, input.NextMedicalExamDate, input.SoutClass, input.IsActive))
+            return BadRequest(new { error = "Укажите хотя бы одно поле для изменения." });
         if (!string.IsNullOrWhiteSpace(input.PersonnelNumber) &&
-            await db.StaffMembers.AsNoTracking().AnyAsync(x => x.Id != id && x.PersonnelNumber == input.PersonnelNumber.Trim(), ct))
+            await db.StaffMembers.AsNoTracking().AnyAsync(x => x.Id != id && x.PersonnelNumber != null
+                && x.PersonnelNumber.ToLower() == input.PersonnelNumber.Trim().ToLower(), ct))
             return Conflict(new { error = "Такой табельный номер уже существует." });
         Apply(item, input);
         await db.SaveChangesAsync(ct);
@@ -209,6 +226,9 @@ public sealed class AiDataController(ApplicationDbContext db) : ControllerBase
         if (x.IsActive.HasValue) item.IsActive = x.IsActive.Value;
     }
 
+    private static bool HasAnyValue(params object?[] values) =>
+        values.Any(value => value is not null && (value is not string text || !string.IsNullOrWhiteSpace(text)));
+
     private static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
     public sealed class EquipmentInput
@@ -216,18 +236,30 @@ public sealed class AiDataController(ApplicationDbContext db) : ControllerBase
         public bool? Confirmed { get; set; }
         [System.ComponentModel.DataAnnotations.StringLength(10000)]
         public string? Name { get; set; }
+        [System.ComponentModel.DataAnnotations.StringLength(5000)]
         public string? InventoryNumber { get; set; }
+        [System.ComponentModel.DataAnnotations.StringLength(5000)]
         public string? RegistrationNumber { get; set; }
+        [System.ComponentModel.DataAnnotations.StringLength(5000)]
         public string? SerialNumber { get; set; }
+        [System.ComponentModel.DataAnnotations.StringLength(10000)]
         public string? Manufacturer { get; set; }
+        [System.ComponentModel.DataAnnotations.StringLength(10000)]
         public string? Model { get; set; }
+        [System.ComponentModel.DataAnnotations.StringLength(10000)]
         public string? InventoryType { get; set; }
+        [System.ComponentModel.DataAnnotations.StringLength(10000)]
         public string? ClassRisk { get; set; }
+        [System.ComponentModel.DataAnnotations.StringLength(200)]
         public string? Location { get; set; }
+        [System.ComponentModel.DataAnnotations.StringLength(200)]
         public string? ResponsiblePerson { get; set; }
         public DateTime? NextMaintenanceDate { get; set; }
+        [System.ComponentModel.DataAnnotations.StringLength(10000)]
         public string? MaintenanceOrganization { get; set; }
+        [System.ComponentModel.DataAnnotations.StringLength(5000)]
         public string? MaintenanceOrganizationLicenseNumber { get; set; }
+        [System.ComponentModel.DataAnnotations.StringLength(5000)]
         public string? MaintenanceContractNumber { get; set; }
         public DateTime? MaintenanceContractValidFrom { get; set; }
         public DateTime? MaintenanceContractValidUntil { get; set; }
@@ -239,16 +271,23 @@ public sealed class AiDataController(ApplicationDbContext db) : ControllerBase
         public bool? Confirmed { get; set; }
         [System.ComponentModel.DataAnnotations.StringLength(200)]
         public string? FullName { get; set; }
+        [System.ComponentModel.DataAnnotations.StringLength(50)]
         public string? PersonnelNumber { get; set; }
         [System.ComponentModel.DataAnnotations.StringLength(100)]
         public string? StaffCategory { get; set; }
+        [System.ComponentModel.DataAnnotations.StringLength(150)]
         public string? Position { get; set; }
+        [System.ComponentModel.DataAnnotations.StringLength(150)]
         public string? MedicalSpecialty { get; set; }
+        [System.ComponentModel.DataAnnotations.StringLength(150)]
         public string? Department { get; set; }
+        [System.ComponentModel.DataAnnotations.StringLength(100)]
         public string? EmploymentType { get; set; }
+        [System.ComponentModel.DataAnnotations.StringLength(100)]
         public string? AccreditationNumber { get; set; }
         public DateTime? AccreditationValidUntil { get; set; }
         public DateTime? NextMedicalExamDate { get; set; }
+        [System.ComponentModel.DataAnnotations.StringLength(50)]
         public string? SoutClass { get; set; }
         public bool? IsActive { get; set; }
     }
