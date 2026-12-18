@@ -173,36 +173,36 @@ public sealed class AiDataController(ApplicationDbContext db) : ControllerBase
     private static void Apply(MyMvcApp.Models.MedicalEquipment item, EquipmentInput x)
     {
         if (x.Name != null) item.Name = x.Name.Trim();
-        item.InventoryNumber = Clean(x.InventoryNumber);
-        item.RegistrationNumber = Clean(x.RegistrationNumber);
-        item.SerialNumber = Clean(x.SerialNumber);
-        item.Manufacturer = Clean(x.Manufacturer);
-        item.Model = Clean(x.Model);
-        item.InventoryType = Clean(x.InventoryType);
-        item.ClassRisk = Clean(x.ClassRisk);
-        item.Location = Clean(x.Location);
-        item.ResponsiblePerson = Clean(x.ResponsiblePerson);
-        item.NextMaintenanceDate = x.NextMaintenanceDate;
-        item.MaintenanceOrganization = Clean(x.MaintenanceOrganization);
-        item.MaintenanceOrganizationLicenseNumber = Clean(x.MaintenanceOrganizationLicenseNumber);
-        item.MaintenanceContractNumber = Clean(x.MaintenanceContractNumber);
-        item.MaintenanceContractValidUntil = x.MaintenanceContractValidUntil;
+        if (x.InventoryNumber != null) item.InventoryNumber = Clean(x.InventoryNumber);
+        if (x.RegistrationNumber != null) item.RegistrationNumber = Clean(x.RegistrationNumber);
+        if (x.SerialNumber != null) item.SerialNumber = Clean(x.SerialNumber);
+        if (x.Manufacturer != null) item.Manufacturer = Clean(x.Manufacturer);
+        if (x.Model != null) item.Model = Clean(x.Model);
+        if (x.InventoryType != null) item.InventoryType = Clean(x.InventoryType);
+        if (x.ClassRisk != null) item.ClassRisk = Clean(x.ClassRisk);
+        if (x.Location != null) item.Location = Clean(x.Location);
+        if (x.ResponsiblePerson != null) item.ResponsiblePerson = Clean(x.ResponsiblePerson);
+        if (x.NextMaintenanceDate.HasValue) item.NextMaintenanceDate = x.NextMaintenanceDate;
+        if (x.MaintenanceOrganization != null) item.MaintenanceOrganization = Clean(x.MaintenanceOrganization);
+        if (x.MaintenanceOrganizationLicenseNumber != null) item.MaintenanceOrganizationLicenseNumber = Clean(x.MaintenanceOrganizationLicenseNumber);
+        if (x.MaintenanceContractNumber != null) item.MaintenanceContractNumber = Clean(x.MaintenanceContractNumber);
+        if (x.MaintenanceContractValidUntil.HasValue) item.MaintenanceContractValidUntil = x.MaintenanceContractValidUntil;
         if (x.IsActive.HasValue) item.IsActive = x.IsActive.Value;
     }
 
     private static void Apply(MyMvcApp.Models.StaffMember item, StaffInput x)
     {
         if (x.FullName != null) item.FullName = x.FullName.Trim();
-        item.PersonnelNumber = Clean(x.PersonnelNumber);
+        if (x.PersonnelNumber != null) item.PersonnelNumber = Clean(x.PersonnelNumber);
         if (x.StaffCategory != null) item.StaffCategory = x.StaffCategory.Trim();
-        item.Position = Clean(x.Position);
-        item.MedicalSpecialty = Clean(x.MedicalSpecialty);
-        item.Department = Clean(x.Department);
+        if (x.Position != null) item.Position = Clean(x.Position);
+        if (x.MedicalSpecialty != null) item.MedicalSpecialty = Clean(x.MedicalSpecialty);
+        if (x.Department != null) item.Department = Clean(x.Department);
         if (x.EmploymentType != null) item.EmploymentType = x.EmploymentType.Trim();
-        item.AccreditationNumber = Clean(x.AccreditationNumber);
-        item.AccreditationValidUntil = x.AccreditationValidUntil;
-        item.NextMedicalExamDate = x.NextMedicalExamDate;
-        item.SoutClass = Clean(x.SoutClass);
+        if (x.AccreditationNumber != null) item.AccreditationNumber = Clean(x.AccreditationNumber);
+        if (x.AccreditationValidUntil.HasValue) item.AccreditationValidUntil = x.AccreditationValidUntil;
+        if (x.NextMedicalExamDate.HasValue) item.NextMedicalExamDate = x.NextMedicalExamDate;
+        if (x.SoutClass != null) item.SoutClass = Clean(x.SoutClass);
         if (x.IsActive.HasValue) item.IsActive = x.IsActive.Value;
     }
 
