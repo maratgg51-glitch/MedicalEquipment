@@ -158,7 +158,8 @@
     </div>
 </div>
 
-<table class="table table-striped table-hover" id="equipmentTable">
+<div class="equipment-table-wrap">
+<table class="table table-striped table-hover equipment-sticky-table" id="equipmentTable">
     <thead>
         <tr>
             <th>@Html.DisplayNameFor(model => model.Name)</th>
@@ -216,6 +217,7 @@
         }
     </tbody>
 </table>
+</div>
 
 @section Scripts {
     <!-- Библиотека для создания Excel-файлов -->
