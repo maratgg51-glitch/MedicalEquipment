@@ -20,33 +20,56 @@ function parseActionFields(raw,map){
  return result;
 }
 async function runMutationCommand(msg){
- const patterns=[
-  {re:/^(?:создай|добавь)\s+(?:карточку\s+)?оборудован\w*\s*:\s*(.+)$/i,type:'equipment',method:'POST',url:'/api/ai/data/equipment',map:equipmentFieldMap},
-  {re:/^(?:измени|обнови)\s+(?:карточку\s+)?оборудован\w*\s+#?(\d+)\s*:\s*(.+)$/i,type:'equipment',method:'PUT',url:'/api/ai/data/equipment/',map:equipmentFieldMap},
-  {re:/^(?:создай|добавь)\s+(?:карточку\s+)?сотрудник\w*\s*:\s*(.+)$/i,type:'staff',method:'POST',url:'/api/ai/data/staff',map:staffFieldMap},
-  {re:/^(?:измени|обнови)\s+(?:карточку\s+)?сотрудник\w*\s+#?(\d+)\s*:\s*(.+)$/i,type:'staff',method:'PUT',url:'/api/ai/data/staff/',map:staffFieldMap}
- ];
- for(const p of patterns){const m=msg.trim().match(p.re);if(!m)continue;
-  const id=p.method==='PUT'?m[1]:null,raw=p.method==='PUT'?m[2]:m[1],payload=parseActionFields(raw,p.map);
-  const required=p.type==='equipment'?'name':'fullName';
-  if(p.method==='POST'&&!payload[required]){add('assistant','Не хватает обязательного поля. Укажи '+(p.type==='equipment'?'наименование':'ФИО')+' в формате поле=значение.',true);return true;}
-  if(p.type==='staff'&&p.method==='POST'&&!payload.staffCategory)payload.staffCategory='Врач';
-  const summary=Object.entries(payload).map(([k,v])=>k+': '+v).join('\n');
-  history.push({role:'user',content:msg});add('user',msg);
-  if(!window.confirm((p.method==='POST'?'Создать':'Изменить')+' запись '+(p.type==='equipment'?'оборудования':'сотрудника')+(id?' #'+id:'')+'?\n\n'+summary+'\n\nПодтверди действие.')){const note='Изменение отменено. Запись в базе не менялась.';history.push({role:'assistant',content:note});add('assistant',note);save();return true;}
-  try{
-   payload.confirmed=true;const token=document.querySelector('#aiAntiforgery input[name="__RequestVerificationToken"]')?.value||'';
-   const response=await fetch(p.url+(id||''),{method:p.method,headers:{'Content-Type':'application/json','RequestVerificationToken':token},body:JSON.stringify(payload)});
-   const data=await response.json();if(!response.ok)throw new Error(data.error||'Не удалось сохранить запись.');
-   const note='Запись сохранена. '+(p.type==='equipment'?'Оборудование':'Сотрудник')+': '+data.name+' (ID '+data.id+').';
-   history.push({role:'assistant',content:note});add('assistant',note);save();
-  }catch(e){add('assistant',e.message||'Ошибка сохранения.',true);}
-  return true;
+ const text=msg.trim();
+ const createEquipment=/^(?:создай|добавь)\\s+(?:карточку\\s+)?оборудован\\w*/i.test(text);
+ const createStaff=/^(?:создай|добавь)\\s+(?:карточку\\s+)?сотрудник\\w*/i.test(text);
+ const updateEquipment=text.match(/^(?:измени|обнови)\\s+(?:карточку\\s+)?оборудован\\w*\\s+#?(\\d+)\\s*:?\\s*(.*)$/i);
+ const updateStaff=text.match(/^(?:измени|обнови)\\s+(?:карточку\\s+)?сотрудник\\w*\\s+#?(\\d+)\\s*:?\\s*(.*)$/i);
+ if(!createEquipment&&!createStaff&&!updateEquipment&&!updateStaff)return false;
+ const type=(createEquipment||updateEquipment)?'equipment':'staff',method=(updateEquipment||updateStaff)?'PUT':'POST';
+ const id=updateEquipment?.[1]||updateStaff?.[1]||null;
+ let raw=(updateEquipment?.[2]??updateStaff?.[2]??text.replace(/^(?:создай|добавь)\\s+(?:карточку\\s+)?(?:оборудован\\w*|сотрудник\\w*)\\s*:?\\s*/i,'')).trim();
+ const map=type==='equipment'?equipmentFieldMap:staffFieldMap;
+ let payload=parseActionFields(raw,map);
+ if(method==='POST'&&!Object.keys(payload).length){
+  const previous=[...history].reverse().find(x=>x.role==='user'&&/^(?:создай|добавь)\\s+(?:карточку\\s+)?(?:оборудован\\w*|сотрудник\\w*)\\s*:/i.test(x.content));
+  if(previous)payload=parseActionFields(previous.content.replace(/^[^:]+:/,''),map);
  }
- return false;
+ const required=type==='equipment'?'name':'fullName';
+ if(method==='POST'&&!payload[required]){
+  add('assistant',type==='equipment'?'Чтобы создать оборудование, укажи: наименование=...; инвентарный номер=...; производитель=...':'Чтобы создать сотрудника, укажи: ФИО=...; категория=...',true);return true;
+ }
+ if(type==='staff'&&method==='POST'&&!payload.staffCategory)payload.staffCategory='Врач';
+ if(!Object.keys(payload).length){add('assistant','Не указаны поля для изменения.',true);return true;}
+ const labels={name:'Наименование',inventoryNumber:'Инвентарный номер',manufacturer:'Производитель',model:'Модель',registrationNumber:'Номер РУ',serialNumber:'Заводской номер',location:'Кабинет'};
+ const summary=Object.entries(payload).map(([k,v])=>(labels[k]||k)+': '+v).join('\\n');
+ history.push({role:'user',content:msg});add('user',msg);
+ if(!window.confirm((method==='POST'?'Создать':'Изменить')+' запись '+(type==='equipment'?'оборудования':'сотрудника')+(id?' #'+id:'')+'?\\n\\n'+summary+'\\n\\nПодтверди действие.')){
+  const note='Изменение отменено. Запись в базе не менялась.';history.push({role:'assistant',content:note});add('assistant',note);save();return true;
+ }
+ try{
+  payload.confirmed=true;const token=document.querySelector('#aiAntiforgery input[name="__RequestVerificationToken"]')?.value||'';
+  const response=await fetch('/api/ai/data/'+type+(id?'/'+id:''),{method,headers:{'Content-Type':'application/json','RequestVerificationToken':token},body:JSON.stringify(payload)});
+  const data=await response.json();if(!response.ok)throw new Error(data.error||'Не удалось сохранить запись.');
+  const note='Запись действительно сохранена в базе. '+(type==='equipment'?'Оборудование':'Сотрудник')+': '+(data.name||payload[required])+' (ID '+data.id+').';
+  history.push({role:'assistant',content:note});add('assistant',note);save();
+ }catch(e){const note=e.message||'Ошибка сохранения.';history.push({role:'assistant',content:note});add('assistant',note,true);save();}
+ return true;
 }
 async function runLocalAction(msg){
  if(await runMutationCommand(msg))return true;
+ const lower=msg.toLowerCase();
+ if(/оборуд|аппарат|медицинск.*издел/i.test(lower)&&/покажи|назови|список|какие|сколько|перечисл|что есть|записан/i.test(lower)){
+  history.push({role:'user',content:msg});add('user',msg);save();
+  try{
+   const response=await fetch('/api/ai/data/equipment');const data=await response.json();
+   if(!response.ok)throw new Error(data.error||'Не удалось прочитать базу оборудования.');
+   const items=data.items||[];
+   const answer=items.length?'В базе найдено записей оборудования: '+data.count+'.\\n'+items.map((x,i)=>(i+1)+'. '+x.name+' — инв. № '+(x.inventoryNumber||'не указан')+'; производитель: '+(x.manufacturer||'не указан')+'; модель: '+(x.model||'не указана')+' (ID '+x.id+').').join('\\n'):'В базе оборудования пока нет записей.';
+   history.push({role:'assistant',content:answer});add('assistant',answer);save();
+  }catch(e){const answer=e.message||'Ошибка чтения базы.';history.push({role:'assistant',content:answer});add('assistant',answer,true);save();}
+  return true;
+ }
  const lower=msg.toLowerCase();
  if(/экспорт|выгруз|скачай|сформируй.*(excel|эксель|отч[её]т)/i.test(msg)){
   const type=/сотрудник|персонал|работник/i.test(lower)?'staff':/договор/i.test(lower)?'contracts':/журнал то|истори.*то|обслуживан|\\bто\\b/i.test(lower)?'maintenance':'equipment';
