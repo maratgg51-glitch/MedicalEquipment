@@ -172,6 +172,7 @@ namespace MyMvcApp.Controllers
                 return NotFound();
 
             ViewData["EquipmentName"] = equipment.Name;
+            ViewData["EquipmentSerialNumber"] = equipment.SerialNumber;
             var records = await _context.MaintenanceRecords
                 .AsNoTracking()
                 .Where(record => record.MedicalEquipmentId == id)
