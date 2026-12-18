@@ -21,18 +21,18 @@ function parseActionFields(raw,map){
 }
 async function runMutationCommand(msg){
  const text=msg.trim();
- const createEquipment=/^(?:создай|добавь)\\s+(?:карточку\\s+)?оборуд[а-яё]*/i.test(text);
- const createStaff=/^(?:создай|добавь)\\s+(?:карточку\\s+)?сотрудник[а-яё]*/i.test(text);
- const updateEquipment=text.match(/^(?:измени|обнови)\\s+(?:карточку\\s+)?оборуд[а-яё]*\\s+#?(\\d+)\\s*:?\\s*(.*)$/i);
- const updateStaff=text.match(/^(?:измени|обнови)\\s+(?:карточку\\s+)?сотрудник[а-яё]*\\s+#?(\\d+)\\s*:?\\s*(.*)$/i);
+ const createEquipment=/^(?:создай|добавь)\s+(?:карточку\s+)?оборуд[а-яё]*/i.test(text);
+ const createStaff=/^(?:создай|добавь)\s+(?:карточку\s+)?сотрудник[а-яё]*/i.test(text);
+ const updateEquipment=text.match(/^(?:измени|обнови)\s+(?:карточку\s+)?оборуд[а-яё]*\s+#?(\d+)\s*:?\s*(.*)$/i);
+ const updateStaff=text.match(/^(?:измени|обнови)\s+(?:карточку\s+)?сотрудник[а-яё]*\s+#?(\d+)\s*:?\s*(.*)$/i);
  if(!createEquipment&&!createStaff&&!updateEquipment&&!updateStaff)return false;
  const type=(createEquipment||updateEquipment)?'equipment':'staff',method=(updateEquipment||updateStaff)?'PUT':'POST';
  const id=updateEquipment?.[1]||updateStaff?.[1]||null;
- let raw=(updateEquipment?.[2]??updateStaff?.[2]??text.replace(/^(?:создай|добавь)\\s+(?:карточку\\s+)?(?:оборуд[а-яё]*|сотрудник[а-яё]*)\\s*:?\\s*/i,'')).trim();
+ let raw=(updateEquipment?.[2]??updateStaff?.[2]??text.replace(/^(?:создай|добавь)\s+(?:карточку\s+)?(?:оборуд[а-яё]*|сотрудник[а-яё]*)\s*:?\s*/i,'')).trim();
  const map=type==='equipment'?equipmentFieldMap:staffFieldMap;
  let payload=parseActionFields(raw,map);
  if(method==='POST'&&!Object.keys(payload).length){
-  const previous=[...history].reverse().find(x=>x.role==='user'&&/^(?:создай|добавь)\\s+(?:карточку\\s+)?(?:оборуд[а-яё]*|сотрудник[а-яё]*)\\s*:/i.test(x.content));
+  const previous=[...history].reverse().find(x=>x.role==='user'&&/^(?:создай|добавь)\s+(?:карточку\s+)?(?:оборуд[а-яё]*|сотрудник[а-яё]*)\s*:/i.test(x.content));
   if(previous)payload=parseActionFields(previous.content.replace(/^[^:]+:/,''),map);
  }
  const required=type==='equipment'?'name':'fullName';
@@ -42,9 +42,9 @@ async function runMutationCommand(msg){
  if(type==='staff'&&method==='POST'&&!payload.staffCategory)payload.staffCategory='Врач';
  if(!Object.keys(payload).length){add('assistant','Не указаны поля для изменения.',true);return true;}
  const labels={name:'Наименование',inventoryNumber:'Инвентарный номер',manufacturer:'Производитель',model:'Модель',registrationNumber:'Номер РУ',serialNumber:'Заводской номер',location:'Кабинет'};
- const summary=Object.entries(payload).map(([k,v])=>(labels[k]||k)+': '+v).join('\\n');
+ const summary=Object.entries(payload).map(([k,v])=>(labels[k]||k)+': '+v).join('\n');
  history.push({role:'user',content:msg});add('user',msg);
- if(!window.confirm((method==='POST'?'Создать':'Изменить')+' запись '+(type==='equipment'?'оборудования':'сотрудника')+(id?' #'+id:'')+'?\\n\\n'+summary+'\\n\\nПодтверди действие.')){
+ if(!window.confirm((method==='POST'?'Создать':'Изменить')+' запись '+(type==='equipment'?'оборудования':'сотрудника')+(id?' #'+id:'')+'?\n\n'+summary+'\n\nПодтверди действие.')){
   const note='Изменение отменено. Запись в базе не менялась.';history.push({role:'assistant',content:note});add('assistant',note);save();return true;
  }
  try{
@@ -59,6 +59,29 @@ async function runMutationCommand(msg){
 async function runLocalAction(msg){
  if(await runMutationCommand(msg))return true;
  const lower=msg.toLowerCase();
+ if(/сотруд|персонал|работник|врач/i.test(lower)&&/покажи|назови|список|какие|сколько|перечисл|кто работает|записан/i.test(lower)){
+  history.push({role:'user',content:msg});add('user',msg);save();
+  try{
+   const response=await fetch('/api/ai/data/staff');const data=await response.json();
+   if(!response.ok)throw new Error(data.error||'Не удалось прочитать список сотрудников.');
+   const items=data.items||[];
+   const answer=items.length?'В базе найдено сотрудников: '+data.count+'.\\n'+items.map((x,i)=>(i+1)+'. '+x.fullName+' — '+(x.position||'должность не указана')+'; подразделение: '+(x.department||'не указано')+'; статус: '+(x.isActive?'работает':'не работает')+' (ID '+x.id+').').join('\\n'):'В базе сотрудников пока нет записей.';
+   history.push({role:'assistant',content:answer});add('assistant',answer);save();
+  }catch(e){const answer=e.message||'Ошибка чтения списка сотрудников.';history.push({role:'assistant',content:answer});add('assistant',answer,true);save();}
+  return true;
+ }
+ const detailMatch=lower.match(/(?:подробно|покажи карточку|открой карточку|история то).*?(?:оборудован|аппарат).*?(?:id\\s*)?#?(\\d+)/i);
+ if(detailMatch){
+  history.push({role:'user',content:msg});add('user',msg);save();
+  try{
+   const response=await fetch('/api/ai/data/equipment/'+detailMatch[1]);const data=await response.json();
+   if(!response.ok)throw new Error(data.error||'Оборудование не найдено.');
+   const x=data.equipment, hist=data.maintenanceHistory||[];
+   const answer='Карточка оборудования «'+x.name+'» (ID '+x.id+').\\nИнвентарный номер: '+(x.inventoryNumber||'не указан')+'. Производитель: '+(x.manufacturer||'не указан')+'. Модель: '+(x.model||'не указана')+'. Кабинет: '+(x.location||'не указан')+'. Следующее ТО: '+(x.nextMaintenanceDate||'не назначено')+'.\\nЗаписей в истории ТО: '+hist.length+'.';
+   history.push({role:'assistant',content:answer});add('assistant',answer);save();
+  }catch(e){const answer=e.message||'Ошибка чтения карточки.';history.push({role:'assistant',content:answer});add('assistant',answer,true);save();}
+  return true;
+ }
  if(/оборуд|аппарат|медицинск.*издел/i.test(lower)&&/покажи|назови|список|какие|сколько|перечисл|что есть|записан/i.test(lower)){
   history.push({role:'user',content:msg});add('user',msg);save();
   try{
