@@ -50,6 +50,7 @@ public sealed class AiController(IHttpClientFactory factory, ApplicationDbContex
 
     // Принимает PDF только для временного локального извлечения текста. Файл на диск не сохраняется.
     [HttpPost("import-pdf")]
+    [ValidateAntiForgeryToken]
     [RequestSizeLimit(20 * 1024 * 1024)]
     public async Task<IActionResult> ImportPdf([FromForm] IFormFile? file, CancellationToken ct)
     {
@@ -67,7 +68,7 @@ public sealed class AiController(IHttpClientFactory factory, ApplicationDbContex
             if (pdf.NumberOfPages > 100) return BadRequest(new { error = "В одном PDF поддерживается не более 100 страниц." });
             extractedText = string.Join("\\n", pdf.GetPages().Select(page => page.Text));
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception) when (!ct.IsCancellationRequested)
         {
             return BadRequest(new { error = "Не удалось прочитать PDF. Возможно, файл повреждён или защищён паролем." });
         }
