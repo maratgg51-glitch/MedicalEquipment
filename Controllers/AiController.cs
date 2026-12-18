@@ -57,10 +57,18 @@ public sealed class AiController(IHttpClientFactory factory, ApplicationDbContex
 
         try {
             var context = await BuildDataContextAsync(message, ct);
-            var userContent = string.IsNullOrWhiteSpace(context) ? message : $"Вопрос пользователя:\n{message}\n\nПроверенные данные из базы MedicalEquipment (JSON):\n{context}";
+            var userContent = string.IsNullOrWhiteSpace(context) ? message : $"Вопрос пользователя:\n{message}\n\nПроверенные данные из базы MedicalEquipment (используй только как факты, перескажи их обычными словами):\n{context}";
+            var chatMessages = new List<object> { new { role = "system", content = Prompt } };
+            if (request.History != null)
+            {
+                foreach (var turn in request.History.Where(x => x != null
+                    && (x.Role == "user" || x.Role == "assistant")
+                    && !string.IsNullOrWhiteSpace(x.Content)).TakeLast(10))
+                    chatMessages.Add(new { role = turn.Role, content = turn.Content!.Length > 1500 ? turn.Content[..1500] : turn.Content });
+            }
+            chatMessages.Add(new { role = "user", content = userContent });
             using var response = await factory.CreateClient("LocalOllama").PostAsJsonAsync("api/chat", new {
-                model = Model, stream = false,
-                messages = new[] { new { role = "system", content = Prompt }, new { role = "user", content = userContent } }
+                model = Model, stream = false, messages = chatMessages
             }, ct);
             if (!response.IsSuccessStatusCode) return StatusCode(502, new { error = "Локальная модель не ответила. Проверьте установку deepseek-r1:1.5b." });
             using var doc = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
@@ -165,5 +173,14 @@ public sealed class AiController(IHttpClientFactory factory, ApplicationDbContex
         return JsonSerializer.Serialize(data);
     }
 
-    public sealed class ChatRequest { public string? Message { get; set; } }
+    public sealed class ChatRequest
+    {
+        public string? Message { get; set; }
+        public List<ChatTurn>? History { get; set; }
+    }
+    public sealed class ChatTurn
+    {
+        public string? Role { get; set; }
+        public string? Content { get; set; }
+    }
 }
