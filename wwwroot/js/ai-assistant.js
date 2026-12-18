@@ -21,18 +21,18 @@ function parseActionFields(raw,map){
 }
 async function runMutationCommand(msg){
  const text=msg.trim();
- const createEquipment=/^(?:создай|добавь)\\s+(?:карточку\\s+)?оборудован\\w*/i.test(text);
- const createStaff=/^(?:создай|добавь)\\s+(?:карточку\\s+)?сотрудник\\w*/i.test(text);
- const updateEquipment=text.match(/^(?:измени|обнови)\\s+(?:карточку\\s+)?оборудован\\w*\\s+#?(\\d+)\\s*:?\\s*(.*)$/i);
- const updateStaff=text.match(/^(?:измени|обнови)\\s+(?:карточку\\s+)?сотрудник\\w*\\s+#?(\\d+)\\s*:?\\s*(.*)$/i);
+ const createEquipment=/^(?:создай|добавь)\\s+(?:карточку\\s+)?оборуд[а-яё]*/i.test(text);
+ const createStaff=/^(?:создай|добавь)\\s+(?:карточку\\s+)?сотрудник[а-яё]*/i.test(text);
+ const updateEquipment=text.match(/^(?:измени|обнови)\\s+(?:карточку\\s+)?оборуд[а-яё]*\\s+#?(\\d+)\\s*:?\\s*(.*)$/i);
+ const updateStaff=text.match(/^(?:измени|обнови)\\s+(?:карточку\\s+)?сотрудник[а-яё]*\\s+#?(\\d+)\\s*:?\\s*(.*)$/i);
  if(!createEquipment&&!createStaff&&!updateEquipment&&!updateStaff)return false;
  const type=(createEquipment||updateEquipment)?'equipment':'staff',method=(updateEquipment||updateStaff)?'PUT':'POST';
  const id=updateEquipment?.[1]||updateStaff?.[1]||null;
- let raw=(updateEquipment?.[2]??updateStaff?.[2]??text.replace(/^(?:создай|добавь)\\s+(?:карточку\\s+)?(?:оборудован\\w*|сотрудник\\w*)\\s*:?\\s*/i,'')).trim();
+ let raw=(updateEquipment?.[2]??updateStaff?.[2]??text.replace(/^(?:создай|добавь)\\s+(?:карточку\\s+)?(?:оборуд[а-яё]*|сотрудник[а-яё]*)\\s*:?\\s*/i,'')).trim();
  const map=type==='equipment'?equipmentFieldMap:staffFieldMap;
  let payload=parseActionFields(raw,map);
  if(method==='POST'&&!Object.keys(payload).length){
-  const previous=[...history].reverse().find(x=>x.role==='user'&&/^(?:создай|добавь)\\s+(?:карточку\\s+)?(?:оборудован\\w*|сотрудник\\w*)\\s*:/i.test(x.content));
+  const previous=[...history].reverse().find(x=>x.role==='user'&&/^(?:создай|добавь)\\s+(?:карточку\\s+)?(?:оборуд[а-яё]*|сотрудник[а-яё]*)\\s*:/i.test(x.content));
   if(previous)payload=parseActionFields(previous.content.replace(/^[^:]+:/,''),map);
  }
  const required=type==='equipment'?'name':'fullName';
