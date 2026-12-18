@@ -265,8 +265,17 @@ public sealed class AiDataController(ApplicationDbContext db) : ControllerBase
                 findings.Add(new { equipmentId = x.Id, equipment = x.Name, severity = "warning", issue = "Дата планового ТО прошла." });
             if (string.IsNullOrWhiteSpace(x.MaintenanceContractNumber))
                 findings.Add(new { equipmentId = x.Id, equipment = x.Name, severity = "attention", issue = "Не указан номер договора ТО." });
+            if (!string.IsNullOrWhiteSpace(x.MaintenanceOrganization) && string.IsNullOrWhiteSpace(x.MaintenanceOrganizationLicenseNumber))
+                findings.Add(new { equipmentId = x.Id, equipment = x.Name, severity = "attention", issue = "Не указан номер лицензии организации ТО; проверьте применимость лицензионных требований." });
+            if (!string.IsNullOrWhiteSpace(x.MaintenanceContractNumber) && !x.MaintenanceContractValidFrom.HasValue)
+                findings.Add(new { equipmentId = x.Id, equipment = x.Name, severity = "attention", issue = "Не указана дата начала действия договора ТО." });
+            if (x.MaintenanceContractValidFrom.HasValue && x.MaintenanceContractValidUntil.HasValue
+                && x.MaintenanceContractValidFrom.Value.Date > x.MaintenanceContractValidUntil.Value.Date)
+                findings.Add(new { equipmentId = x.Id, equipment = x.Name, severity = "warning", issue = "Дата начала договора позже даты окончания." });
             if (x.MaintenanceContractValidUntil.HasValue && x.MaintenanceContractValidUntil.Value.Date < DateTime.Today)
                 findings.Add(new { equipmentId = x.Id, equipment = x.Name, severity = "warning", issue = "Срок договора ТО истёк." });
+            else if (x.MaintenanceContractValidUntil.HasValue && x.MaintenanceContractValidUntil.Value.Date <= DateTime.Today.AddDays(30))
+                findings.Add(new { equipmentId = x.Id, equipment = x.Name, severity = "attention", issue = "Договор ТО истекает в ближайшие 30 дней." });
             if (string.IsNullOrWhiteSpace(x.ManualFilePath))
                 findings.Add(new { equipmentId = x.Id, equipment = x.Name, severity = "attention", issue = "В карточке не прикреплено руководство по эксплуатации." });
         }
