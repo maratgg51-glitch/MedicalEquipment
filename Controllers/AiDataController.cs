@@ -47,7 +47,9 @@ public sealed class AiDataController(ApplicationDbContext db) : ControllerBase
                 x.LastMaintenanceDate, x.NextMaintenanceDate, x.MaintenanceNotes,
                 x.MaintenanceOrganization, x.MaintenanceOrganizationLicenseNumber,
                 x.MaintenanceContractNumber, x.MaintenanceContractValidFrom, x.MaintenanceContractValidUntil,
-                x.ManualFilePath, x.CertificateFilePath
+                HasManualFile = x.ManualFilePath != null && x.ManualFilePath != "",
+                HasCertificateFile = x.CertificateFilePath != null && x.CertificateFilePath != "",
+                HasMaintenanceContractFile = x.MaintenanceContractFilePath != null && x.MaintenanceContractFilePath != ""
             }).FirstOrDefaultAsync(ct);
         if (item == null) return NotFound(new { error = "Оборудование не найдено." });
         var history = await db.MaintenanceRecords.AsNoTracking()
@@ -90,7 +92,7 @@ public sealed class AiDataController(ApplicationDbContext db) : ControllerBase
                 x.MedicalSpecialty, x.Department, x.EmploymentType, x.HireDate, x.TerminationDate,
                 x.Education, x.QualificationCategory, x.AccreditationNumber, x.AccreditationValidUntil,
                 x.LastMedicalExamDate, x.NextMedicalExamDate, x.SoutClass, x.SoutDate,
-                x.IsActive, x.Notes
+                x.IsActive
             }).FirstOrDefaultAsync(ct);
         if (item == null) return NotFound(new { error = "Сотрудник не найден." });
         var accreditations = await db.StaffAccreditations.AsNoTracking()
