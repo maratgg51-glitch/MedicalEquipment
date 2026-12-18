@@ -35,7 +35,8 @@ public partial class MovePolyclinicCabinetsIntoRooms : Migration
 
         migrationBuilder.Sql("""
             DELETE FROM departments
-            WHERE Name LIKE 'Поликлиника / %';
+            WHERE Name LIKE 'Поликлиника / %'
+              AND EXISTS (SELECT 1 FROM departments WHERE Name = 'Поликлиника');
             """);
     }
 
