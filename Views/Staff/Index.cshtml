@@ -43,8 +43,8 @@
         <a asp-action="Index" class="btn btn-outline-secondary">Сбросить</a>
     </div>
 </form>
-<div class="table-responsive">
-<table class="table table-striped table-hover align-middle">
+<div class="staff-table-wrap">
+<table class="table table-striped table-hover align-middle staff-sticky-table">
     <thead><tr><th>ФИО</th><th>Категория</th><th>Должность / специальность</th><th>Подразделение</th><th>Дата приёма</th><th>Аккредитация до</th><th>Медосмотр до</th><th>Статус</th><th>Действия</th></tr></thead>
     <tbody>
     @foreach (var item in Model)
