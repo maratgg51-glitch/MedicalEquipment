@@ -113,6 +113,36 @@ async function runLocalAction(msg){
  }
  return false;
 }
+// Локальный импорт карточки из PDF: сначала распознавание и предпросмотр, затем подтверждение сохранения.
+const pdfButton=document.createElement('button');pdfButton.type='button';pdfButton.textContent='PDF';pdfButton.title='Создать оборудование из PDF';pdfButton.setAttribute('aria-label','Создать оборудование из PDF');pdfButton.style.cssText='flex:0 0 auto;border:1px solid var(--ai-border,#d8dce5);border-radius:10px;background:transparent;padding:0 12px;color:inherit;cursor:pointer;font-weight:600;';
+const pdfInput=document.createElement('input');pdfInput.type='file';pdfInput.accept='.pdf,application/pdf';pdfInput.hidden=true;pdfInput.setAttribute('aria-label','PDF-файл паспорта оборудования');
+form.insertBefore(pdfButton,input);form.appendChild(pdfInput);
+pdfButton.addEventListener('click',()=>{if(!busy)pdfInput.click();});
+pdfInput.addEventListener('change',async()=>{
+ const file=pdfInput.files&&pdfInput.files[0];if(!file)return;
+ if(file.size>20*1024*1024){add('assistant','Размер PDF не должен превышать 20 МБ.',true);pdfInput.value='';return;}
+ busy=true;send.disabled=true;pdfButton.disabled=true;pdfButton.textContent='…';
+ const token=document.querySelector('#aiAntiforgery input[name="__RequestVerificationToken"]')?.value||'';
+ try{
+  const dataForm=new FormData();dataForm.append('file',file);
+  const response=await fetch('/api/ai/import-pdf',{method:'POST',headers:{'RequestVerificationToken':token},body:dataForm});
+  const result=await response.json();if(!response.ok)throw new Error(result.error||'Не удалось распознать PDF.');
+  const source=result.fields||{};const allowed=['name','inventoryNumber','registrationNumber','serialNumber','manufacturer','model','inventoryType','classRisk','location','responsiblePerson','nextMaintenanceDate','maintenanceOrganization','maintenanceOrganizationLicenseNumber','maintenanceContractNumber','maintenanceContractValidFrom','maintenanceContractValidUntil'];
+  const labels={name:'Наименование',inventoryNumber:'Инвентарный номер',registrationNumber:'Номер РУ',serialNumber:'Заводской номер',manufacturer:'Производитель',model:'Модель',inventoryType:'Тип оборудования',classRisk:'Класс риска',location:'Место установки',responsiblePerson:'Ответственный',nextMaintenanceDate:'Дата следующего ТО',maintenanceOrganization:'Организация ТО',maintenanceOrganizationLicenseNumber:'Лицензия организации ТО',maintenanceContractNumber:'Номер договора ТО',maintenanceContractValidFrom:'Договор действует с',maintenanceContractValidUntil:'Договор действует до'};
+  const payload={};allowed.forEach(key=>{const value=source[key];if(typeof value==='string'&&value.trim())payload[key]=value.trim();});
+  if(!payload.name)throw new Error('Не удалось распознать наименование. Проверь PDF или заполни карточку вручную.');
+  const preview=allowed.filter(key=>payload[key]).map(key=>(labels[key]||key)+': '+payload[key]).join('\\n');
+  const warning=result.warning||'Проверьте распознанные сведения по оригиналу документа.';
+  if(!window.confirm('Распознаны данные из файла «'+file.name+'».\\n\\n'+preview+'\\n\\n'+warning+'\\n\\nСохранить новую карточку оборудования?')){
+   add('assistant','Импорт отменён. Карточка не создана, база данных не изменялась.');return;
+  }
+  payload.confirmed=true;
+  const saveResponse=await fetch('/api/ai/data/equipment',{method:'POST',headers:{'Content-Type':'application/json','RequestVerificationToken':token},body:JSON.stringify(payload)});
+  const saved=await saveResponse.json();if(!saveResponse.ok)throw new Error(saved.error||'Не удалось сохранить оборудование.');
+  const message='Оборудование «'+(saved.name||payload.name)+'» создано из PDF. ID записи: '+saved.id+'.';history.push({role:'assistant',content:message});add('assistant',message);save();
+ }catch(error){const message=error.message||'Ошибка импорта PDF.';history.push({role:'assistant',content:message});add('assistant',message,true);save();}
+ finally{busy=false;send.disabled=false;pdfButton.disabled=false;pdfButton.textContent='PDF';pdfInput.value='';input.focus();}
+});
 async function sendMessage(value){const msg=(value||'').trim();if(!msg||busy||msg.length>4000)return;if(messages.querySelector('.ai-welcome'))messages.innerHTML='';if(await runLocalAction(msg)){input.value='';input.style.height='42px';return;}history.push({role:'user',content:msg});add('user',msg);save();input.value='';input.style.height='42px';busy=true;send.disabled=true;const typing=document.createElement('div');typing.id='aiTyping';typing.className='ai-typing';typing.innerHTML='<i></i><i></i><i></i>';messages.appendChild(typing);messages.scrollTop=messages.scrollHeight;
 try{const r=await fetch('/api/ai/chat',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({message:msg,history:history.slice(-10)})});const d=await r.json();document.getElementById('aiTyping')?.remove();if(!r.ok)throw new Error(d.error||'Не удалось получить ответ.');const reply=d.reply||'Модель вернула пустой ответ.';history.push({role:'assistant',content:reply});add('assistant',reply);save();}
 catch(err){document.getElementById('aiTyping')?.remove();add('assistant',err.message||'Ошибка соединения с локальной моделью.',true);}
