@@ -49,6 +49,21 @@
             <div class="form-text">Подразделения добавляются и редактируются прямо здесь.</div>
         </div>
         <div class="col-md-4">
+            <label asp-for="DepartmentRoomId" class="form-label"></label>
+            <select asp-for="DepartmentRoomId" class="form-select" id="DepartmentRoomId">
+                <option value="">— Не выбран —</option>
+                @if (ViewBag.DepartmentRoomOptions != null)
+                {
+                    foreach (var room in ViewBag.DepartmentRoomOptions)
+                    {
+                        <option value="@room.Id" data-department-id="@room.DepartmentId">@room.Name</option>
+                    }
+                }
+            </select>
+            <span asp-validation-for="DepartmentRoomId" class="text-danger"></span>
+            <div class="form-text">Сначала выберите подразделение, затем кабинет.</div>
+        </div>
+        <div class="col-md-4">
             <label asp-for="EmploymentType" class="form-label"></label>
             <select asp-for="EmploymentType" class="form-select">
                 @foreach (var value in contracts) { <option value="@value">@value</option> }
@@ -145,7 +160,23 @@
 <script>
 (() => {
     const select = document.getElementById('Department');
+    const roomSelect = document.getElementById('DepartmentRoomId');
     if (!select) return;
+
+    if (roomSelect) {
+        const allRooms = Array.from(roomSelect.options).slice(1);
+        const filterRooms = () => {
+            const departmentId = select.selectedOptions[0]?.dataset.id || '';
+            const selectedRoom = roomSelect.value;
+            roomSelect.innerHTML = '<option value="">— Не выбран —</option>';
+            allRooms.forEach(option => {
+                if (option.dataset.departmentId === departmentId) roomSelect.add(option.cloneNode(true));
+            });
+            if (Array.from(roomSelect.options).some(x => x.value === selectedRoom)) roomSelect.value = selectedRoom;
+        };
+        select.addEventListener('change', () => { roomSelect.value = ''; filterRooms(); });
+        filterRooms();
+    }
 
     const token = document.querySelector('input[name="__RequestVerificationToken"]')?.value
         || document.querySelector('form input[name="__RequestVerificationToken"]')?.value;

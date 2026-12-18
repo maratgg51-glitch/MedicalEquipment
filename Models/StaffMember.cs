@@ -22,6 +22,9 @@ public class StaffMember
     public string? MedicalSpecialty { get; set; }
     [StringLength(150), Display(Name = "Подразделение")]
     public string? Department { get; set; }
+    [Display(Name = "Кабинет")]
+    public int? DepartmentRoomId { get; set; }
+    public DepartmentRoom? DepartmentRoom { get; set; }
     [StringLength(100), Display(Name = "Вид договора")]
     public string EmploymentType { get; set; } = "Трудовой договор";
     [DataType(DataType.Date), Display(Name = "Дата приёма")]

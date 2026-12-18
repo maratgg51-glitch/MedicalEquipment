@@ -222,6 +222,7 @@ namespace MyMvcApp.Migrations
                     b.Property<string>("Position").HasMaxLength(150).HasColumnType("TEXT");
                     b.Property<string>("MedicalSpecialty").HasMaxLength(150).HasColumnType("TEXT");
                     b.Property<string>("Department").HasMaxLength(150).HasColumnType("TEXT");
+                    b.Property<int?>("DepartmentRoomId").HasColumnType("INTEGER");
                     b.Property<string>("EmploymentType").IsRequired().HasMaxLength(100).HasColumnType("TEXT");
                     b.Property<DateTime?>("HireDate").HasColumnType("TEXT");
                     b.Property<DateTime?>("TerminationDate").HasColumnType("TEXT");
@@ -239,7 +240,9 @@ namespace MyMvcApp.Migrations
                     b.Property<string>("Notes").HasMaxLength(5000).HasColumnType("TEXT");
                     b.HasKey("Id");
                     b.HasMany("MyMvcApp.Models.StaffAccreditation", "Accreditations").WithOne("StaffMember").HasForeignKey("StaffMemberId").OnDelete(DeleteBehavior.Cascade).IsRequired();
+                    b.HasOne("MyMvcApp.Models.DepartmentRoom", "DepartmentRoom").WithMany().HasForeignKey("DepartmentRoomId").OnDelete(DeleteBehavior.SetNull);
                     b.Navigation("Accreditations");
+                    b.Navigation("DepartmentRoom");
                     b.ToTable("staff_members", (string)null);
                 });
 
