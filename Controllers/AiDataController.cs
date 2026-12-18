@@ -188,6 +188,7 @@ public sealed class AiDataController(ApplicationDbContext db) : ControllerBase
         if (x.MaintenanceOrganization != null) item.MaintenanceOrganization = Clean(x.MaintenanceOrganization);
         if (x.MaintenanceOrganizationLicenseNumber != null) item.MaintenanceOrganizationLicenseNumber = Clean(x.MaintenanceOrganizationLicenseNumber);
         if (x.MaintenanceContractNumber != null) item.MaintenanceContractNumber = Clean(x.MaintenanceContractNumber);
+        if (x.MaintenanceContractValidFrom.HasValue) item.MaintenanceContractValidFrom = x.MaintenanceContractValidFrom;
         if (x.MaintenanceContractValidUntil.HasValue) item.MaintenanceContractValidUntil = x.MaintenanceContractValidUntil;
         if (x.IsActive.HasValue) item.IsActive = x.IsActive.Value;
     }
@@ -228,6 +229,7 @@ public sealed class AiDataController(ApplicationDbContext db) : ControllerBase
         public string? MaintenanceOrganization { get; set; }
         public string? MaintenanceOrganizationLicenseNumber { get; set; }
         public string? MaintenanceContractNumber { get; set; }
+        public DateTime? MaintenanceContractValidFrom { get; set; }
         public DateTime? MaintenanceContractValidUntil { get; set; }
         public bool? IsActive { get; set; }
     }
