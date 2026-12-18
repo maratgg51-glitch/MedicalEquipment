@@ -107,6 +107,7 @@ public sealed class AiDataController(ApplicationDbContext db) : ControllerBase
     public async Task<IActionResult> CreateEquipment([FromBody] EquipmentInput input, CancellationToken ct)
     {
         if (input.Confirmed != true) return BadRequest(new { error = "Требуется подтверждение создания записи." });
+        if (string.IsNullOrWhiteSpace(input.Name)) return BadRequest(new { error = "Укажите наименование оборудования." });
         if (!string.IsNullOrWhiteSpace(input.InventoryNumber))
         {
             var number = input.InventoryNumber.Trim();
@@ -143,6 +144,7 @@ public sealed class AiDataController(ApplicationDbContext db) : ControllerBase
     public async Task<IActionResult> CreateStaff([FromBody] StaffInput input, CancellationToken ct)
     {
         if (input.Confirmed != true) return BadRequest(new { error = "Требуется подтверждение создания записи." });
+        if (string.IsNullOrWhiteSpace(input.FullName) || string.IsNullOrWhiteSpace(input.StaffCategory)) return BadRequest(new { error = "Укажите ФИО и категорию сотрудника." });
         if (!string.IsNullOrWhiteSpace(input.PersonnelNumber) &&
             await db.StaffMembers.AsNoTracking().AnyAsync(x => x.PersonnelNumber == input.PersonnelNumber.Trim(), ct))
             return Conflict(new { error = "Такой табельный номер уже существует." });
@@ -170,7 +172,7 @@ public sealed class AiDataController(ApplicationDbContext db) : ControllerBase
 
     private static void Apply(MyMvcApp.Models.MedicalEquipment item, EquipmentInput x)
     {
-        item.Name = x.Name.Trim();
+        if (x.Name != null) item.Name = x.Name.Trim();
         item.InventoryNumber = Clean(x.InventoryNumber);
         item.RegistrationNumber = Clean(x.RegistrationNumber);
         item.SerialNumber = Clean(x.SerialNumber);
@@ -185,23 +187,23 @@ public sealed class AiDataController(ApplicationDbContext db) : ControllerBase
         item.MaintenanceOrganizationLicenseNumber = Clean(x.MaintenanceOrganizationLicenseNumber);
         item.MaintenanceContractNumber = Clean(x.MaintenanceContractNumber);
         item.MaintenanceContractValidUntil = x.MaintenanceContractValidUntil;
-        item.IsActive = x.IsActive;
+        if (x.IsActive.HasValue) item.IsActive = x.IsActive.Value;
     }
 
     private static void Apply(MyMvcApp.Models.StaffMember item, StaffInput x)
     {
-        item.FullName = x.FullName.Trim();
+        if (x.FullName != null) item.FullName = x.FullName.Trim();
         item.PersonnelNumber = Clean(x.PersonnelNumber);
-        item.StaffCategory = x.StaffCategory.Trim();
+        if (x.StaffCategory != null) item.StaffCategory = x.StaffCategory.Trim();
         item.Position = Clean(x.Position);
         item.MedicalSpecialty = Clean(x.MedicalSpecialty);
         item.Department = Clean(x.Department);
-        item.EmploymentType = string.IsNullOrWhiteSpace(x.EmploymentType) ? "Трудовой договор" : x.EmploymentType.Trim();
+        if (x.EmploymentType != null) item.EmploymentType = x.EmploymentType.Trim();
         item.AccreditationNumber = Clean(x.AccreditationNumber);
         item.AccreditationValidUntil = x.AccreditationValidUntil;
         item.NextMedicalExamDate = x.NextMedicalExamDate;
         item.SoutClass = Clean(x.SoutClass);
-        item.IsActive = x.IsActive;
+        if (x.IsActive.HasValue) item.IsActive = x.IsActive.Value;
     }
 
     private static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
@@ -209,8 +211,8 @@ public sealed class AiDataController(ApplicationDbContext db) : ControllerBase
     public sealed class EquipmentInput
     {
         public bool? Confirmed { get; set; }
-        [System.ComponentModel.DataAnnotations.Required, System.ComponentModel.DataAnnotations.StringLength(10000)]
-        public string Name { get; set; } = "";
+        [System.ComponentModel.DataAnnotations.StringLength(10000)]
+        public string? Name { get; set; }
         public string? InventoryNumber { get; set; }
         public string? RegistrationNumber { get; set; }
         public string? SerialNumber { get; set; }
@@ -225,17 +227,17 @@ public sealed class AiDataController(ApplicationDbContext db) : ControllerBase
         public string? MaintenanceOrganizationLicenseNumber { get; set; }
         public string? MaintenanceContractNumber { get; set; }
         public DateTime? MaintenanceContractValidUntil { get; set; }
-        public bool IsActive { get; set; } = true;
+        public bool? IsActive { get; set; }
     }
 
     public sealed class StaffInput
     {
         public bool? Confirmed { get; set; }
-        [System.ComponentModel.DataAnnotations.Required, System.ComponentModel.DataAnnotations.StringLength(200)]
-        public string FullName { get; set; } = "";
+        [System.ComponentModel.DataAnnotations.StringLength(200)]
+        public string? FullName { get; set; }
         public string? PersonnelNumber { get; set; }
-        [System.ComponentModel.DataAnnotations.Required, System.ComponentModel.DataAnnotations.StringLength(100)]
-        public string StaffCategory { get; set; } = "Врач";
+        [System.ComponentModel.DataAnnotations.StringLength(100)]
+        public string? StaffCategory { get; set; }
         public string? Position { get; set; }
         public string? MedicalSpecialty { get; set; }
         public string? Department { get; set; }
@@ -244,7 +246,7 @@ public sealed class AiDataController(ApplicationDbContext db) : ControllerBase
         public DateTime? AccreditationValidUntil { get; set; }
         public DateTime? NextMedicalExamDate { get; set; }
         public string? SoutClass { get; set; }
-        public bool IsActive { get; set; } = true;
+        public bool? IsActive { get; set; }
     }
 
     // Это проверка полноты учётных данных, а не юридическое заключение о соответствии законодательству.
