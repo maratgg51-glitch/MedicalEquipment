@@ -66,14 +66,14 @@ public sealed class AiController(IHttpClientFactory factory, ApplicationDbContex
             using var pdf = UglyToad.PdfPig.PdfDocument.Open(stream);
             if (pdf.NumberOfPages == 0) return BadRequest(new { error = "В PDF нет страниц." });
             if (pdf.NumberOfPages > 100) return BadRequest(new { error = "В одном PDF поддерживается не более 100 страниц." });
-            extractedText = string.Join("\\n", pdf.GetPages().Select(page => page.Text));
+            extractedText = string.Join(Environment.NewLine, pdf.GetPages().Select(page => page.Text));
         }
         catch (Exception) when (!ct.IsCancellationRequested)
         {
             return BadRequest(new { error = "Не удалось прочитать PDF. Возможно, файл повреждён или защищён паролем." });
         }
 
-        extractedText = Regex.Replace(extractedText, @"[\\t ]+", " ");
+        extractedText = Regex.Replace(extractedText, @"[\t ]+", " ");
         if (string.IsNullOrWhiteSpace(extractedText) || extractedText.Trim().Length < 30)
             return BadRequest(new { error = "В PDF не найден текст. Похоже, это скан или изображение. Для таких документов потребуется OCR." });
         if (extractedText.Length > 100000) extractedText = extractedText[..100000];
@@ -97,7 +97,7 @@ public sealed class AiController(IHttpClientFactory factory, ApplicationDbContex
                 messages = new object[]
                 {
                     new { role = "system", content = extractionPrompt },
-                    new { role = "user", content = "Извлеки поля из следующего текста PDF:\\n" + extractedText }
+                    new { role = "user", content = "Извлеки поля из следующего текста PDF:" + Environment.NewLine + extractedText }
                 }
             }, ct);
             if (!response.IsSuccessStatusCode)
