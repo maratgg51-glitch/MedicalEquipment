@@ -156,7 +156,8 @@ public sealed class AiDataController(ApplicationDbContext db) : ControllerBase
         if (input.Confirmed != true) return BadRequest(new { error = "Требуется подтверждение создания записи." });
         if (string.IsNullOrWhiteSpace(input.FullName) || string.IsNullOrWhiteSpace(input.StaffCategory)) return BadRequest(new { error = "Укажите ФИО и категорию сотрудника." });
         if (!string.IsNullOrWhiteSpace(input.PersonnelNumber) &&
-            await db.StaffMembers.AsNoTracking().AnyAsync(x => x.PersonnelNumber == input.PersonnelNumber.Trim(), ct))
+            await db.StaffMembers.AsNoTracking().AnyAsync(x => x.PersonnelNumber != null
+                && x.PersonnelNumber.ToLower() == input.PersonnelNumber.Trim().ToLower(), ct))
             return Conflict(new { error = "Такой табельный номер уже существует." });
         var item = new MyMvcApp.Models.StaffMember();
         Apply(item, input);
@@ -176,6 +177,8 @@ public sealed class AiDataController(ApplicationDbContext db) : ControllerBase
             return BadRequest(new { error = "ФИО сотрудника не может быть пустым." });
         if (input.StaffCategory != null && string.IsNullOrWhiteSpace(input.StaffCategory))
             return BadRequest(new { error = "Категория сотрудника не может быть пустой." });
+        if (input.EmploymentType != null && string.IsNullOrWhiteSpace(input.EmploymentType))
+            return BadRequest(new { error = "Вид договора не может быть пустым." });
         if (!HasAnyValue(input.FullName, input.PersonnelNumber, input.StaffCategory, input.Position,
             input.MedicalSpecialty, input.Department, input.EmploymentType, input.AccreditationNumber,
             input.AccreditationValidUntil, input.NextMedicalExamDate, input.SoutClass, input.IsActive))
