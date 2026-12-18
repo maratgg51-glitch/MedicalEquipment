@@ -67,20 +67,29 @@ public sealed class AiController(IHttpClientFactory factory, ApplicationDbContex
         var wantsCompliance = Regex.IsMatch(message, "соответств|закон|законодатель|росздравнадзор|провер|нарушен|требован", RegexOptions.IgnoreCase);
         if (!wantsEquipment && !wantsStaff) return null;
 
-        var tokens = Regex.Matches(message, @"[\p{L}\p{N}-]{3,}")
+        var stopWords = new HashSet<string>(new[] {
+            "оборудование", "оборудования", "оборудованию", "аппарат", "аппарата", "аппаратом",
+            "изделие", "изделия", "сотрудник", "сотрудника", "сотрудники", "работник",
+            "покажи", "найди", "найти", "какой", "какая", "какие", "есть", "меня", "программа",
+            "пожалуйста", "проверить", "проверь", "соответствие", "законодательству",
+            "карточка", "карточку", "данные", "сведения", "статус", "список", "все", "всё"
+        }, StringComparer.OrdinalIgnoreCase);
+        var searchTerm = Regex.Matches(message, @"[\p{L}\p{N}-]{3,}")
             .Select(x => x.Value)
-            .Where(x => !new[] { "оборудование", "оборудования", "сотрудник", "сотрудники", "покажи", "найди", "какой", "какая", "какие", "есть", "меня", "программа", "пожалуйста", "проверить", "соответствие", "законодательству" }.Contains(x, StringComparer.OrdinalIgnoreCase))
-            .Distinct(StringComparer.OrdinalIgnoreCase).Take(5).ToArray();
+            .Where(x => !stopWords.Contains(x))
+            .LastOrDefault();
 
         var data = new Dictionary<string, object>();
         if (wantsEquipment)
         {
             var q = db.MedicalEquipments.AsNoTracking();
-            if (tokens.Length > 0)
-                q = q.Where(x => tokens.Any(t => x.Name.Contains(t)
-                    || (x.InventoryNumber != null && x.InventoryNumber.Contains(t))
-                    || (x.SerialNumber != null && x.SerialNumber.Contains(t))
-                    || (x.RegistrationNumber != null && x.RegistrationNumber.Contains(t))));
+            if (!string.IsNullOrWhiteSpace(searchTerm))
+                q = q.Where(x => x.Name.Contains(searchTerm)
+                    || (x.InventoryNumber != null && x.InventoryNumber.Contains(searchTerm))
+                    || (x.SerialNumber != null && x.SerialNumber.Contains(searchTerm))
+                    || (x.RegistrationNumber != null && x.RegistrationNumber.Contains(searchTerm))
+                    || (x.Manufacturer != null && x.Manufacturer.Contains(searchTerm))
+                    || (x.Model != null && x.Model.Contains(searchTerm)));
             var items = await q.OrderBy(x => x.Name).Take(20)
                 .Select(x => new { x.Id, x.Name, x.InventoryNumber, x.RegistrationNumber, x.SerialNumber,
                     x.Manufacturer, x.Model, x.Location, x.ResponsiblePerson, x.IsActive,
@@ -91,11 +100,11 @@ public sealed class AiController(IHttpClientFactory factory, ApplicationDbContex
         if (wantsStaff)
         {
             var q = db.StaffMembers.AsNoTracking();
-            if (tokens.Length > 0)
-                q = q.Where(x => tokens.Any(t => x.FullName.Contains(t)
-                    || (x.PersonnelNumber != null && x.PersonnelNumber.Contains(t))
-                    || (x.Position != null && x.Position.Contains(t))
-                    || (x.Department != null && x.Department.Contains(t))));
+            if (!string.IsNullOrWhiteSpace(searchTerm))
+                q = q.Where(x => x.FullName.Contains(searchTerm)
+                    || (x.PersonnelNumber != null && x.PersonnelNumber.Contains(searchTerm))
+                    || (x.Position != null && x.Position.Contains(searchTerm))
+                    || (x.Department != null && x.Department.Contains(searchTerm)));
             var items = await q.OrderBy(x => x.FullName).Take(20)
                 .Select(x => new { x.Id, x.FullName, x.PersonnelNumber, x.Position, x.MedicalSpecialty,
                     x.Department, x.IsActive, x.AccreditationNumber, x.AccreditationValidUntil,
