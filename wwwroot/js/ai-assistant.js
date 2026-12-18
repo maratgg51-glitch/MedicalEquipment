@@ -55,7 +55,7 @@ async function runLocalAction(msg){
   history.push({role:'assistant',content:note});add('assistant',note);save();
   window.location.href='/api/ai/data/export?type='+encodeURIComponent(type);return true;
  }
- if(/проверь|проверка|соответств|нарушен|замечан/i.test(msg)&&/оборуд|карточ|закон|росздрав/i.test(lower)){
+ if((/проверь|проверка|соответств|нарушен|замечан/i.test(msg)&&/оборуд|карточ|закон|росздрав/i.test(lower))||(/просроч|истека|истёк|истек|сроки/i.test(msg)&&/оборуд|то|договор/i.test(lower))){
   history.push({role:'user',content:msg});add('user',msg);save();
   busy=true;send.disabled=true;
   try{const r=await fetch('/api/ai/data/compliance');const d=await r.json();if(!r.ok)throw new Error(d.error||'Не удалось выполнить проверку.');
