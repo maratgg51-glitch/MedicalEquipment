@@ -70,7 +70,6 @@ async function runLocalAction(msg){
   }catch(e){const answer=e.message||'Ошибка чтения базы.';history.push({role:'assistant',content:answer});add('assistant',answer,true);save();}
   return true;
  }
- const lower=msg.toLowerCase();
  if(/экспорт|выгруз|скачай|сформируй.*(excel|эксель|отч[её]т)/i.test(msg)){
   const type=/сотрудник|персонал|работник/i.test(lower)?'staff':/договор/i.test(lower)?'contracts':/журнал то|истори.*то|обслуживан|\\bто\\b/i.test(lower)?'maintenance':'equipment';
   history.push({role:'user',content:msg});add('user',msg);
