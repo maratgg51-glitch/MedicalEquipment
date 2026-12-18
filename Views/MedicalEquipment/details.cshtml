@@ -171,6 +171,12 @@
                         <span class="text-muted">Не назначено</span>
                     }
                 </p>
+                <p><strong>Организация, проводящая ТО:</strong>
+                    @(string.IsNullOrWhiteSpace(equipment.MaintenanceOrganization) ? "Не указана" : equipment.MaintenanceOrganization)
+                </p>
+                <p><strong>Номер договора на ТО:</strong>
+                    @(string.IsNullOrWhiteSpace(equipment.MaintenanceContractNumber) ? "Не указан" : equipment.MaintenanceContractNumber)
+                </p>
                 <p><strong>Примечания по обслуживанию:</strong><br>@Html.DisplayFor(model => model.MaintenanceNotes)</p>
             </div>
         </div>
