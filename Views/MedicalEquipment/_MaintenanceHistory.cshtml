@@ -1,10 +1,11 @@
 @model IEnumerable<MyMvcApp.Models.MaintenanceRecord>
 
-<div data-maintenance-print-content data-equipment-name="@ViewData["EquipmentName"]">
+<div data-maintenance-print-content data-equipment-name="@ViewData["EquipmentName"]" data-equipment-serial-number="@ViewData["EquipmentSerialNumber"]">
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
         <div>
             <h4 class="mb-1">История технического обслуживания</h4>
             <div class="text-muted fw-semibold">@ViewData["EquipmentName"]</div>
+            <div class="text-muted small">Заводской номер: @(string.IsNullOrWhiteSpace(ViewData["EquipmentSerialNumber"]?.ToString()) ? "Не указан" : ViewData["EquipmentSerialNumber"])</div>
         </div>
         <div class="d-flex gap-2">
             <button type="button" class="btn btn-success btn-sm" data-maintenance-export>
@@ -27,6 +28,7 @@ else
         <table class="table table-striped table-hover align-middle mb-0" data-maintenance-table>
             <thead>
                 <tr>
+                    <th>Заводской номер</th>
                     <th>Дата ТО</th>
                     <th>Название договора</th>
                     <th>Номер договора</th>
@@ -39,6 +41,7 @@ else
             @foreach (var record in Model.OrderByDescending(item => item.MaintenanceDate))
             {
                 <tr>
+                    <td>@(string.IsNullOrWhiteSpace(ViewData["EquipmentSerialNumber"]?.ToString()) ? "—" : ViewData["EquipmentSerialNumber"])</td>
                     <td class="text-nowrap">@record.MaintenanceDate.ToString("dd.MM.yyyy")</td>
                     <td>@record.ContractName</td>
                     <td>@(string.IsNullOrWhiteSpace(record.ContractNumber) ? "—" : record.ContractNumber)</td>
