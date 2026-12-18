@@ -403,26 +403,19 @@ th{background:#eee}
             );
 
             const table = document.getElementById('equipmentTable');
-            const data = anyFilterActive
-                ? [[selectedField?.title || 'Наименование', 'Наименование']]
-                : [allDataFields.map(field => field[0])];
+
+            // Экспортируем все поля для каждой строки, прошедшей текущие фильтры.
+            // Фильтры определяют состав строк, но не сокращают состав столбцов.
+            const data = [allDataFields.map(field => field[0])];
 
             table.querySelectorAll('tbody tr').forEach(function (row) {
                 if (row.style.display === 'none') return;
 
-                if (!anyFilterActive) {
-                    data.push(allDataFields.map(field => {
-                        const value = row.dataset[field[1]] || '';
-                        if (field[1] === 'active') return value === 'true' ? 'Да' : 'Нет';
-                        return value.trim();
-                    }));
-                    return;
-                }
-
-                const value = selectedField
-                    ? (row.dataset[selectedField.key] || '')
-                    : (row.dataset.name || '');
-                data.push([value.trim(), (row.dataset.name || '').trim()]);
+                data.push(allDataFields.map(field => {
+                    const value = row.dataset[field[1]] || '';
+                    if (field[1] === 'active') return value === 'true' ? 'Да' : 'Нет';
+                    return value.trim();
+                }));
             });
 
             if (data.length === 1) {
@@ -432,7 +425,7 @@ th{background:#eee}
 
             const worksheet = XLSX.utils.aoa_to_sheet(data);
 
-            worksheet['!cols'] = [0, 1].map(index => {
+            worksheet['!cols'] = allDataFields.map((_, index) => {
                 const maxLength = Math.max(
                     data[0][index].length,
                     ...data.slice(1).map(row => String(row[index] || '').length)
