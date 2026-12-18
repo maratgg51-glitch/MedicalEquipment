@@ -75,18 +75,21 @@ namespace MyMvcApp.Controllers
                     break;
 
                 case "contracts":
-                    headers = ["Инвентарный номер", "Наименование", "Организация ТО",
-                        "Номер договора", "Действует до", "Статус договора"];
+                    headers = ["Инвентарный номер", "Наименование", "Организация ТО", "Номер лицензии организации ТО",
+                        "Номер договора", "Действует с", "Действует до", "Статус договора"];
                     foreach (var item in equipment.Where(e => !string.IsNullOrWhiteSpace(e.MaintenanceContractNumber)
                         || !string.IsNullOrWhiteSpace(e.MaintenanceOrganization)
-                        || e.MaintenanceContractValidUntil.HasValue))
+                        || e.MaintenanceContractValidFrom.HasValue
+                        || e.MaintenanceContractValidUntil.HasValue
+                        || !string.IsNullOrWhiteSpace(e.MaintenanceOrganizationLicenseNumber)))
                     {
                         var status = !item.MaintenanceContractValidUntil.HasValue ? "Срок не указан"
                             : item.MaintenanceContractValidUntil.Value.Date < DateTime.Today ? "Истёк"
                             : item.MaintenanceContractValidUntil.Value.Date <= DateTime.Today.AddDays(30) ? "Истекает в ближайшие 30 дней"
                             : "Действует";
                         rows.Add(CsvRow(item.InventoryNumber, item.Name, item.MaintenanceOrganization,
-                            item.MaintenanceContractNumber, CsvDate(item.MaintenanceContractValidUntil), status));
+                            item.MaintenanceOrganizationLicenseNumber, item.MaintenanceContractNumber,
+                            CsvDate(item.MaintenanceContractValidFrom), CsvDate(item.MaintenanceContractValidUntil), status));
                     }
                     break;
 
@@ -95,7 +98,8 @@ namespace MyMvcApp.Controllers
                         "Заводской номер", "Штрихкод", "Производитель", "Модель", "Страна производства",
                         "Класс риска", "Код ОКОФ", "Дата выпуска", "Дата ввода в эксплуатацию",
                         "Дата списания", "Кабинет", "Ответственный", "Последнее ТО", "Плановое ТО",
-                        "Организация ТО", "Номер договора ТО", "Срок договора ТО", "Комплектующие",
+                        "Организация ТО", "Номер лицензии организации ТО", "Номер договора ТО",
+                        "Начало договора ТО", "Срок договора ТО", "Комплектующие",
                         "В эксплуатации", "Примечания"];
                     foreach (var item in equipment)
                     {
@@ -104,8 +108,8 @@ namespace MyMvcApp.Controllers
                             item.ClassRisk, item.OkofCode, CsvDate(item.ReleaseDate), CsvDate(item.CommissioningDate),
                             CsvDate(item.DecommissioningDate), item.Location, item.ResponsiblePerson,
                             CsvDate(item.LastMaintenanceDate), CsvDate(item.NextMaintenanceDate),
-                            item.MaintenanceOrganization, item.MaintenanceContractNumber,
-                            CsvDate(item.MaintenanceContractValidUntil), item.Komplect,
+                            item.MaintenanceOrganization, item.MaintenanceOrganizationLicenseNumber, item.MaintenanceContractNumber,
+                            CsvDate(item.MaintenanceContractValidFrom), CsvDate(item.MaintenanceContractValidUntil), item.Komplect,
                             item.IsActive ? "Да" : "Нет", item.Notes));
                     }
                     break;
@@ -224,7 +228,7 @@ namespace MyMvcApp.Controllers
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(
-            [Bind("Name,Komplect,Manufacturer,Model,CountryOfOrigin,InventoryType,RegistrationNumber,SerialNumber,InventoryNumber,Barcode,ClassRisk,OkofCode,TechnicalSpecification,ReleaseDate,CommissioningDate,DecommissioningDate,Location,ResponsiblePerson,LastMaintenanceDate,NextMaintenanceDate,MaintenanceNotes,MaintenanceOrganization,MaintenanceContractNumber,MaintenanceContractValidUntil,IsActive,Notes")] MedicalEquipment equipment,
+            [Bind("Name,Komplect,Manufacturer,Model,CountryOfOrigin,InventoryType,RegistrationNumber,SerialNumber,InventoryNumber,Barcode,ClassRisk,OkofCode,TechnicalSpecification,ReleaseDate,CommissioningDate,DecommissioningDate,Location,ResponsiblePerson,LastMaintenanceDate,NextMaintenanceDate,MaintenanceNotes,MaintenanceOrganization,MaintenanceOrganizationLicenseNumber,MaintenanceContractNumber,MaintenanceContractValidFrom,MaintenanceContractValidUntil,IsActive,Notes")] MedicalEquipment equipment,
             IFormFile? manualFile,
             IFormFile? certificateFile,
             IFormFile? maintenanceContractFile,
@@ -288,7 +292,7 @@ namespace MyMvcApp.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Edit(
             int id,
-            [Bind("Id,Name,Komplect,Manufacturer,Model,CountryOfOrigin,InventoryType,RegistrationNumber,SerialNumber,InventoryNumber,Barcode,ClassRisk,OkofCode,TechnicalSpecification,ReleaseDate,CommissioningDate,DecommissioningDate,Location,ResponsiblePerson,LastMaintenanceDate,NextMaintenanceDate,MaintenanceNotes,MaintenanceOrganization,MaintenanceContractNumber,MaintenanceContractValidUntil,IsActive,Notes")] MedicalEquipment equipment,
+            [Bind("Id,Name,Komplect,Manufacturer,Model,CountryOfOrigin,InventoryType,RegistrationNumber,SerialNumber,InventoryNumber,Barcode,ClassRisk,OkofCode,TechnicalSpecification,ReleaseDate,CommissioningDate,DecommissioningDate,Location,ResponsiblePerson,LastMaintenanceDate,NextMaintenanceDate,MaintenanceNotes,MaintenanceOrganization,MaintenanceOrganizationLicenseNumber,MaintenanceContractNumber,MaintenanceContractValidFrom,MaintenanceContractValidUntil,IsActive,Notes")] MedicalEquipment equipment,
             IFormFile? manualFile,
             IFormFile? certificateFile,
             IFormFile? maintenanceContractFile,
