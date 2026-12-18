@@ -65,19 +65,19 @@ async function runLocalAction(msg){
    const response=await fetch('/api/ai/data/staff');const data=await response.json();
    if(!response.ok)throw new Error(data.error||'Не удалось прочитать список сотрудников.');
    const items=data.items||[];
-   const answer=items.length?'В базе найдено сотрудников: '+data.count+'.\\n'+items.map((x,i)=>(i+1)+'. '+x.fullName+' — '+(x.position||'должность не указана')+'; подразделение: '+(x.department||'не указано')+'; статус: '+(x.isActive?'работает':'не работает')+' (ID '+x.id+').').join('\\n'):'В базе сотрудников пока нет записей.';
+   const answer=items.length?'В базе найдено сотрудников: '+data.count+'.\n'+items.map((x,i)=>(i+1)+'. '+x.fullName+' — '+(x.position||'должность не указана')+'; подразделение: '+(x.department||'не указано')+'; статус: '+(x.isActive?'работает':'не работает')+' (ID '+x.id+').').join('\n'):'В базе сотрудников пока нет записей.';
    history.push({role:'assistant',content:answer});add('assistant',answer);save();
   }catch(e){const answer=e.message||'Ошибка чтения списка сотрудников.';history.push({role:'assistant',content:answer});add('assistant',answer,true);save();}
   return true;
  }
- const detailMatch=lower.match(/(?:подробно|покажи карточку|открой карточку|история то).*?(?:оборудован|аппарат).*?(?:id\\s*)?#?(\\d+)/i);
+ const detailMatch=lower.match(/(?:подробно|покажи карточку|открой карточку|история то).*?(?:оборудован|аппарат).*?(?:id\s*)?#?(\d+)/i);
  if(detailMatch){
   history.push({role:'user',content:msg});add('user',msg);save();
   try{
    const response=await fetch('/api/ai/data/equipment/'+detailMatch[1]);const data=await response.json();
    if(!response.ok)throw new Error(data.error||'Оборудование не найдено.');
    const x=data.equipment, hist=data.maintenanceHistory||[];
-   const answer='Карточка оборудования «'+x.name+'» (ID '+x.id+').\\nИнвентарный номер: '+(x.inventoryNumber||'не указан')+'. Производитель: '+(x.manufacturer||'не указан')+'. Модель: '+(x.model||'не указана')+'. Кабинет: '+(x.location||'не указан')+'. Следующее ТО: '+(x.nextMaintenanceDate||'не назначено')+'.\\nЗаписей в истории ТО: '+hist.length+'.';
+   const answer='Карточка оборудования «'+x.name+'» (ID '+x.id+').\nИнвентарный номер: '+(x.inventoryNumber||'не указан')+'. Производитель: '+(x.manufacturer||'не указан')+'. Модель: '+(x.model||'не указана')+'. Кабинет: '+(x.location||'не указан')+'. Следующее ТО: '+(x.nextMaintenanceDate||'не назначено')+'.\nЗаписей в истории ТО: '+hist.length+'.';
    history.push({role:'assistant',content:answer});add('assistant',answer);save();
   }catch(e){const answer=e.message||'Ошибка чтения карточки.';history.push({role:'assistant',content:answer});add('assistant',answer,true);save();}
   return true;
@@ -88,13 +88,13 @@ async function runLocalAction(msg){
    const response=await fetch('/api/ai/data/equipment');const data=await response.json();
    if(!response.ok)throw new Error(data.error||'Не удалось прочитать базу оборудования.');
    const items=data.items||[];
-   const answer=items.length?'В базе найдено записей оборудования: '+data.count+'.\\n'+items.map((x,i)=>(i+1)+'. '+x.name+' — инв. № '+(x.inventoryNumber||'не указан')+'; производитель: '+(x.manufacturer||'не указан')+'; модель: '+(x.model||'не указана')+' (ID '+x.id+').').join('\\n'):'В базе оборудования пока нет записей.';
+   const answer=items.length?'В базе найдено записей оборудования: '+data.count+'.\n'+items.map((x,i)=>(i+1)+'. '+x.name+' — инв. № '+(x.inventoryNumber||'не указан')+'; производитель: '+(x.manufacturer||'не указан')+'; модель: '+(x.model||'не указана')+' (ID '+x.id+').').join('\n'):'В базе оборудования пока нет записей.';
    history.push({role:'assistant',content:answer});add('assistant',answer);save();
   }catch(e){const answer=e.message||'Ошибка чтения базы.';history.push({role:'assistant',content:answer});add('assistant',answer,true);save();}
   return true;
  }
  if(/экспорт|выгруз|скачай|сформируй.*(excel|эксель|отч[её]т)/i.test(msg)){
-  const type=/сотрудник|персонал|работник/i.test(lower)?'staff':/договор/i.test(lower)?'contracts':/журнал то|истори.*то|обслуживан|\\bто\\b/i.test(lower)?'maintenance':'equipment';
+  const type=/сотрудник|персонал|работник/i.test(lower)?'staff':/договор/i.test(lower)?'contracts':/журнал то|истори.*то|обслуживан|\bто\b/i.test(lower)?'maintenance':'equipment';
   history.push({role:'user',content:msg});add('user',msg);
   const note='Готовлю файл отчёта. Если загрузка не началась, повторите запрос.';
   history.push({role:'assistant',content:note});add('assistant',note);save();
