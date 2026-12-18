@@ -5,7 +5,7 @@ const key='medicalEquipmentAiChat';let history=[];let busy=false;
 try{history=JSON.parse(localStorage.getItem(key)||'[]');if(!Array.isArray(history))history=[];}catch(_){history=[];}
 function open(){panel.classList.add('is-open');backdrop.hidden=false;requestAnimationFrame(()=>backdrop.classList.add('is-visible'));panel.setAttribute('aria-hidden','false');document.body.style.overflow='hidden';input.focus();checkStatus();}
 function shut(){panel.classList.remove('is-open');backdrop.classList.remove('is-visible');panel.setAttribute('aria-hidden','true');document.body.style.overflow='';setTimeout(()=>{if(!panel.classList.contains('is-open'))backdrop.hidden=true;},280);}
-toggle.addEventListener('click',open);close.addEventListener('click',shut);backdrop.addEventListener('click',shut);document.addEventListener('keydown',e=>{if(e.key==='Escape'&&panel.classList.contains('is-open'))shut();});
+toggle.addEventListener('click',()=>{if(panel.classList.contains('is-open'))shut();else open();});close.addEventListener('click',shut);backdrop.addEventListener('click',shut);document.addEventListener('keydown',e=>{if(e.key==='Escape'&&panel.classList.contains('is-open'))shut();});
 function setStatus(ok,t){statusText.textContent=t;dot.classList.toggle('is-online',ok);dot.classList.toggle('is-offline',!ok);}
 async function checkStatus(){try{const r=await fetch('/api/ai/status');const d=await r.json();setStatus(!!d.available,d.available?'Локальная модель подключена · '+(d.model||'Ollama'):'Локальная модель не запущена');}catch(_){setStatus(false,'Помощник временно недоступен');}}
 function save(){try{localStorage.setItem(key,JSON.stringify(history.slice(-40)));}catch(_){}}
