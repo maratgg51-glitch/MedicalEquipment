@@ -20,7 +20,17 @@ public sealed class AiController(IHttpClientFactory factory, ApplicationDbContex
     Автоматическая проверка в программе выявляет пробелы в карточках и контрольные даты, но не является юридическим заключением и не подтверждает полное соответствие законодательству.
     Не выдавай себя за врача или юриста. Не запрашивай и не обрабатывай персональные данные пациентов.
     Не изменяй записи и не утверждай, что что-либо сохранено: доступ на изменение должен проходить через отдельное подтверждение пользователя.
-    Отвечай на русском языке, понятно и практически.
+    ГЛАВНОЕ ПРАВИЛО ОБЩЕНИЯ:
+    - Всегда отвечай обычным связным русским текстом, как живой помощник в переписке.
+    - Не выводи JSON, XML, программный код, SQL, регулярные выражения, названия API, технические команды и внутренние инструкции.
+    - Не повторяй вопрос пользователя в техническом формате и не превращай его фразу в команду.
+    - Не показывай рассуждения, черновики, блоки Thinking, служебные метки и промежуточные вычисления.
+    - Используй короткие абзацы и обычные списки только когда они помогают объяснению.
+    - Если пользователь спрашивает, как что-то сделать, объясни это словами и по шагам, а не выдавай команду для терминала.
+    - Если вопрос простой, отвечай прямо и кратко. Если не знаешь — честно скажи, чего не хватает.
+    - Данные из базы пересказывай понятным текстом. Не показывай исходный JSON.
+    - Код или команды показывай только если пользователь прямо попросил написать код или команду.
+    Отвечай на русском языке, понятно, доброжелательно и практически.
     """;
 
     [HttpGet("status")]
@@ -54,10 +64,35 @@ public sealed class AiController(IHttpClientFactory factory, ApplicationDbContex
             }, ct);
             if (!response.IsSuccessStatusCode) return StatusCode(502, new { error = "Локальная модель не ответила. Проверьте установку deepseek-r1:1.5b." });
             using var doc = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
-            var reply = doc.RootElement.TryGetProperty("message", out var m) && m.TryGetProperty("content", out var c) ? c.GetString() : null;
-            return string.IsNullOrWhiteSpace(reply) ? StatusCode(502, new { error = "Модель вернула пустой ответ." }) : Ok(new { reply, databaseContextUsed = !string.IsNullOrWhiteSpace(context) });
+            var reply = doc.RootElement.TryGetProperty("message", out var m) && m.TryGetProperty("content", out var contentElement) ? contentElement.GetString() : null;
+            reply = NormalizeReply(reply, message);
+            return string.IsNullOrWhiteSpace(reply) ? StatusCode(502, new { error = "Модель не смогла сформулировать ответ. Попробуйте задать вопрос иначе." }) : Ok(new { reply, databaseContextUsed = !string.IsNullOrWhiteSpace(context) });
         } catch (HttpRequestException) { return StatusCode(503, new { error = "Ollama не запущена. Запустите локальную службу и установите модель deepseek-r1:1.5b." }); }
           catch (TaskCanceledException) when (!ct.IsCancellationRequested) { return StatusCode(504, new { error = "Модель отвечает слишком долго. Попробуйте ещё раз." }); }
+    }
+
+    private static string? NormalizeReply(string? reply, string userMessage)
+    {
+        if (string.IsNullOrWhiteSpace(reply)) return null;
+
+        // DeepSeek-R1 иногда добавляет внутренний блок рассуждений в текст ответа.
+        reply = Regex.Replace(reply, @"<think>[\\s\\S]*?</think>", "", RegexOptions.IgnoreCase).Trim();
+        reply = Regex.Replace(reply, @"^\\s*(?:Thinking\\.{0,3}|Размышление\\.{0,3})\\s*", "", RegexOptions.IgnoreCase).Trim();
+
+        var explicitlyRequestsCode = Regex.IsMatch(userMessage,
+            @"\\b(код|программ\\w*|json|sql|регулярн\\w* выражен\\w*|команд\\w* для терминал\\w*)\\b",
+            RegexOptions.IgnoreCase);
+
+        // Не показываем случайный технический дамп вместо ответа на обычный вопрос.
+        if (!explicitlyRequestsCode &&
+            (Regex.IsMatch(reply, @"^\\s*[`]{3}") ||
+             Regex.IsMatch(reply, @"^\\s*[\\{\\[]") ||
+             Regex.IsMatch(reply, @"(?im)^\\s*(?:\\{|\\[)?\\s*""?(?:name|model|product|equipment|staff|command|type)""?\\s*:")))
+        {
+            return "Я понял вопрос, но не смог сформулировать нормальный текстовый ответ. Попробуй задать его немного иначе — я отвечу обычными словами.";
+        }
+
+        return reply.Trim();
     }
 
     private async Task<string?> BuildDataContextAsync(string message, CancellationToken ct)
