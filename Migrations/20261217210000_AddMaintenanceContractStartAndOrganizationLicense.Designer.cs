@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 namespace MyMvcApp.Migrations
 {
-    partial class AddMaintenanceContractStartAndOrganizationLicense
+    public partial class AddMaintenanceContractStartAndOrganizationLicense
     {
                 protected override void BuildTargetModel(ModelBuilder modelBuilder)
                 {
