@@ -70,6 +70,7 @@ public class StaffController : Controller
     public async Task<IActionResult> Create(StaffMember staff, List<IFormFile>? accreditationFiles, IFormFile? medicalExamFile)
     {
         Normalize(staff);
+        await ValidateDepartmentRoom(staff);
         ValidateAccreditationFiles(accreditationFiles);
         ValidateMedicalExamFile(medicalExamFile);
         if (!ModelState.IsValid)
@@ -125,6 +126,7 @@ public class StaffController : Controller
         var existingMedicalExam = existingFiles.MedicalExamFilePath;
 
         Normalize(staff);
+        await ValidateDepartmentRoom(staff);
         ValidateAccreditationFiles(accreditationFiles);
         ValidateMedicalExamFile(medicalExamFile);
         if (!ModelState.IsValid)
@@ -312,9 +314,21 @@ public class StaffController : Controller
         }
     }
 
+    private async Task ValidateDepartmentRoom(StaffMember staff)
+    {
+        if (!staff.DepartmentRoomId.HasValue) return;
+        var room = await _context.DepartmentRooms
+            .Include(x => x.Department)
+            .FirstOrDefaultAsync(x => x.Id == staff.DepartmentRoomId.Value);
+        if (room == null || room.Department.Name != staff.Department)
+            ModelState.AddModelError(nameof(staff.DepartmentRoomId), "Выберите кабинет выбранного подразделения.");
+    }
+
     private async Task LoadDepartments()
     {
         ViewBag.DepartmentOptions = await _context.Departments.AsNoTracking()
+            .OrderBy(x => x.Name).ToListAsync();
+        ViewBag.DepartmentRoomOptions = await _context.DepartmentRooms.AsNoTracking()
             .OrderBy(x => x.Name).ToListAsync();
     }
 
