@@ -69,6 +69,7 @@
 
 
     <div id="aiAssistantBackdrop" class="ai-assistant-backdrop" hidden></div>
+    <form id="aiAntiforgery" hidden>@Html.AntiForgeryToken()</form>
     <aside id="aiAssistantPanel" class="ai-assistant-panel" aria-hidden="true" aria-label="Мед AI — помощник по оборудованию">
       <div class="ai-panel-header"><div class="ai-panel-brand"><div class="ai-brand-mark">✦</div><div><div class="ai-panel-title">Мед AI</div><div class="ai-panel-subtitle">Помощник по оборудованию</div></div></div><div class="ai-panel-actions"><button type="button" id="aiNewChat" class="ai-icon-button" title="Новый диалог" aria-label="Новый диалог">＋</button><button type="button" id="aiAssistantClose" class="ai-icon-button" title="Закрыть" aria-label="Закрыть помощника">×</button></div></div>
       <div class="ai-connection"><span id="aiConnectionDot" class="ai-connection-dot"></span><span id="aiConnectionText">Проверка локальной модели…</span></div>
