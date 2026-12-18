@@ -121,7 +121,7 @@ pdfButton.addEventListener('click',()=>{if(!busy)pdfInput.click();});
 pdfInput.addEventListener('change',async()=>{
  const file=pdfInput.files&&pdfInput.files[0];if(!file)return;
  if(file.size>20*1024*1024){add('assistant','Размер PDF не должен превышать 20 МБ.',true);pdfInput.value='';return;}
- busy=true;send.disabled=true;pdfButton.disabled=true;pdfButton.textContent='…';
+ busy=true;send.disabled=false;pdfButton.disabled=true;pdfButton.textContent='Распознаю…';
  const token=document.querySelector('#aiAntiforgery input[name="__RequestVerificationToken"]')?.value||'';
  try{
   const dataForm=new FormData();dataForm.append('file',file);
@@ -143,7 +143,7 @@ pdfInput.addEventListener('change',async()=>{
  }catch(error){const message=error.message||'Ошибка импорта PDF.';history.push({role:'assistant',content:message});add('assistant',message,true);save();}
  finally{busy=false;send.disabled=false;pdfButton.disabled=false;pdfButton.textContent='PDF';pdfInput.value='';input.focus();}
 });
-async function sendMessage(value){const msg=(value||'').trim();if(!msg||busy||msg.length>4000)return;if(messages.querySelector('.ai-welcome'))messages.innerHTML='';if(await runLocalAction(msg)){input.value='';input.style.height='42px';return;}history.push({role:'user',content:msg});add('user',msg);save();input.value='';input.style.height='42px';busy=true;send.disabled=true;const typing=document.createElement('div');typing.id='aiTyping';typing.className='ai-typing';typing.innerHTML='<i></i><i></i><i></i>';messages.appendChild(typing);messages.scrollTop=messages.scrollHeight;
+async function sendMessage(value){const msg=(value||'').trim();if(!msg||msg.length>4000)return;if(busy){add('assistant','Сейчас обрабатывается PDF. Дождись завершения распознавания, затем отправь сообщение.',true);return;}if(messages.querySelector('.ai-welcome'))messages.innerHTML='';if(await runLocalAction(msg)){input.value='';input.style.height='42px';return;}history.push({role:'user',content:msg});add('user',msg);save();input.value='';input.style.height='42px';busy=true;send.disabled=true;const typing=document.createElement('div');typing.id='aiTyping';typing.className='ai-typing';typing.innerHTML='<i></i><i></i><i></i>';messages.appendChild(typing);messages.scrollTop=messages.scrollHeight;
 try{const r=await fetch('/api/ai/chat',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({message:msg,history:history.slice(-10)})});const d=await r.json();document.getElementById('aiTyping')?.remove();if(!r.ok)throw new Error(d.error||'Не удалось получить ответ.');const reply=d.reply||'Модель вернула пустой ответ.';history.push({role:'assistant',content:reply});add('assistant',reply);save();}
 catch(err){document.getElementById('aiTyping')?.remove();add('assistant',err.message||'Ошибка соединения с локальной моделью.',true);}
 finally{busy=false;send.disabled=false;input.focus();}}
