@@ -9,7 +9,7 @@
         <a asp-action="Create" class="btn btn-primary">Добавить сотрудника</a>
     </div>
 </div>
-<form method="get" class="card card-body mb-3">
+<form method="get" id="staffFilterForm" class="card card-body mb-3">
     <div class="row g-2 align-items-end">
         <div class="col-md-4">
             <label class="form-label" for="search">Поиск</label>
@@ -43,6 +43,36 @@
         <a asp-action="Index" class="btn btn-outline-secondary">Сбросить</a>
     </div>
 </form>
+<script>
+    (() => {
+        const form = document.getElementById('staffFilterForm');
+        if (!form) return;
+
+        const search = form.querySelector('#search');
+        const filters = form.querySelectorAll('select');
+        let timer;
+
+        // Поиск по тексту запускается автоматически после небольшой паузы.
+        search?.addEventListener('input', () => {
+            window.clearTimeout(timer);
+            timer = window.setTimeout(() => form.requestSubmit(), 350);
+        });
+
+        // Категория, подразделение и статус применяются сразу после выбора.
+        filters.forEach(filter => filter.addEventListener('change', () => {
+            window.clearTimeout(timer);
+            form.requestSubmit();
+        }));
+
+        // Enter по-прежнему запускает поиск немедленно.
+        search?.addEventListener('keydown', event => {
+            if (event.key === 'Enter') {
+                window.clearTimeout(timer);
+                form.requestSubmit();
+            }
+        });
+    })();
+</script>
 <div class="table-responsive">
 <table class="table table-striped table-hover align-middle">
     <thead><tr><th>ФИО</th><th>Категория</th><th>Должность / специальность</th><th>Подразделение</th><th>Дата приёма</th><th>Аккредитация до</th><th>Медосмотр до</th><th>Статус</th><th>Действия</th></tr></thead>
