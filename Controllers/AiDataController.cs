@@ -101,6 +101,152 @@ public sealed class AiDataController(ApplicationDbContext db) : ControllerBase
         return Ok(new { staff = item, accreditations });
     }
 
+    // Запись разрешена только после явного подтверждения в интерфейсе помощника.
+    [HttpPost("equipment")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> CreateEquipment([FromBody] EquipmentInput input, CancellationToken ct)
+    {
+        if (input.Confirmed != true) return BadRequest(new { error = "Требуется подтверждение создания записи." });
+        if (!string.IsNullOrWhiteSpace(input.InventoryNumber))
+        {
+            var number = input.InventoryNumber.Trim();
+            var exists = await db.MedicalEquipments.AsNoTracking().AnyAsync(x => x.InventoryNumber != null && x.InventoryNumber.ToLower() == number.ToLower(), ct);
+            if (exists) return Conflict(new { error = "Оборудование с таким инвентарным номером уже существует." });
+        }
+        var item = new MyMvcApp.Models.MedicalEquipment();
+        Apply(item, input);
+        db.MedicalEquipments.Add(item);
+        await db.SaveChangesAsync(ct);
+        return Ok(new { saved = true, id = item.Id, name = item.Name });
+    }
+
+    [HttpPut("equipment/{id:int}")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> UpdateEquipment(int id, [FromBody] EquipmentInput input, CancellationToken ct)
+    {
+        if (input.Confirmed != true) return BadRequest(new { error = "Требуется подтверждение изменения записи." });
+        var item = await db.MedicalEquipments.FirstOrDefaultAsync(x => x.Id == id, ct);
+        if (item == null) return NotFound(new { error = "Оборудование не найдено." });
+        if (!string.IsNullOrWhiteSpace(input.InventoryNumber))
+        {
+            var number = input.InventoryNumber.Trim();
+            var exists = await db.MedicalEquipments.AsNoTracking().AnyAsync(x => x.Id != id && x.InventoryNumber != null && x.InventoryNumber.ToLower() == number.ToLower(), ct);
+            if (exists) return Conflict(new { error = "Такой инвентарный номер уже занят." });
+        }
+        Apply(item, input);
+        await db.SaveChangesAsync(ct);
+        return Ok(new { saved = true, id = item.Id, name = item.Name });
+    }
+
+    [HttpPost("staff")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> CreateStaff([FromBody] StaffInput input, CancellationToken ct)
+    {
+        if (input.Confirmed != true) return BadRequest(new { error = "Требуется подтверждение создания записи." });
+        if (!string.IsNullOrWhiteSpace(input.PersonnelNumber) &&
+            await db.StaffMembers.AsNoTracking().AnyAsync(x => x.PersonnelNumber == input.PersonnelNumber.Trim(), ct))
+            return Conflict(new { error = "Такой табельный номер уже существует." });
+        var item = new MyMvcApp.Models.StaffMember();
+        Apply(item, input);
+        db.StaffMembers.Add(item);
+        await db.SaveChangesAsync(ct);
+        return Ok(new { saved = true, id = item.Id, name = item.FullName });
+    }
+
+    [HttpPut("staff/{id:int}")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> UpdateStaff(int id, [FromBody] StaffInput input, CancellationToken ct)
+    {
+        if (input.Confirmed != true) return BadRequest(new { error = "Требуется подтверждение изменения записи." });
+        var item = await db.StaffMembers.FirstOrDefaultAsync(x => x.Id == id, ct);
+        if (item == null) return NotFound(new { error = "Сотрудник не найден." });
+        if (!string.IsNullOrWhiteSpace(input.PersonnelNumber) &&
+            await db.StaffMembers.AsNoTracking().AnyAsync(x => x.Id != id && x.PersonnelNumber == input.PersonnelNumber.Trim(), ct))
+            return Conflict(new { error = "Такой табельный номер уже существует." });
+        Apply(item, input);
+        await db.SaveChangesAsync(ct);
+        return Ok(new { saved = true, id = item.Id, name = item.FullName });
+    }
+
+    private static void Apply(MyMvcApp.Models.MedicalEquipment item, EquipmentInput x)
+    {
+        item.Name = x.Name.Trim();
+        item.InventoryNumber = Clean(x.InventoryNumber);
+        item.RegistrationNumber = Clean(x.RegistrationNumber);
+        item.SerialNumber = Clean(x.SerialNumber);
+        item.Manufacturer = Clean(x.Manufacturer);
+        item.Model = Clean(x.Model);
+        item.InventoryType = Clean(x.InventoryType);
+        item.ClassRisk = Clean(x.ClassRisk);
+        item.Location = Clean(x.Location);
+        item.ResponsiblePerson = Clean(x.ResponsiblePerson);
+        item.NextMaintenanceDate = x.NextMaintenanceDate;
+        item.MaintenanceOrganization = Clean(x.MaintenanceOrganization);
+        item.MaintenanceOrganizationLicenseNumber = Clean(x.MaintenanceOrganizationLicenseNumber);
+        item.MaintenanceContractNumber = Clean(x.MaintenanceContractNumber);
+        item.MaintenanceContractValidUntil = x.MaintenanceContractValidUntil;
+        item.IsActive = x.IsActive;
+    }
+
+    private static void Apply(MyMvcApp.Models.StaffMember item, StaffInput x)
+    {
+        item.FullName = x.FullName.Trim();
+        item.PersonnelNumber = Clean(x.PersonnelNumber);
+        item.StaffCategory = x.StaffCategory.Trim();
+        item.Position = Clean(x.Position);
+        item.MedicalSpecialty = Clean(x.MedicalSpecialty);
+        item.Department = Clean(x.Department);
+        item.EmploymentType = string.IsNullOrWhiteSpace(x.EmploymentType) ? "Трудовой договор" : x.EmploymentType.Trim();
+        item.AccreditationNumber = Clean(x.AccreditationNumber);
+        item.AccreditationValidUntil = x.AccreditationValidUntil;
+        item.NextMedicalExamDate = x.NextMedicalExamDate;
+        item.SoutClass = Clean(x.SoutClass);
+        item.IsActive = x.IsActive;
+    }
+
+    private static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
+    public sealed class EquipmentInput
+    {
+        public bool? Confirmed { get; set; }
+        [System.ComponentModel.DataAnnotations.Required, System.ComponentModel.DataAnnotations.StringLength(10000)]
+        public string Name { get; set; } = "";
+        public string? InventoryNumber { get; set; }
+        public string? RegistrationNumber { get; set; }
+        public string? SerialNumber { get; set; }
+        public string? Manufacturer { get; set; }
+        public string? Model { get; set; }
+        public string? InventoryType { get; set; }
+        public string? ClassRisk { get; set; }
+        public string? Location { get; set; }
+        public string? ResponsiblePerson { get; set; }
+        public DateTime? NextMaintenanceDate { get; set; }
+        public string? MaintenanceOrganization { get; set; }
+        public string? MaintenanceOrganizationLicenseNumber { get; set; }
+        public string? MaintenanceContractNumber { get; set; }
+        public DateTime? MaintenanceContractValidUntil { get; set; }
+        public bool IsActive { get; set; } = true;
+    }
+
+    public sealed class StaffInput
+    {
+        public bool? Confirmed { get; set; }
+        [System.ComponentModel.DataAnnotations.Required, System.ComponentModel.DataAnnotations.StringLength(200)]
+        public string FullName { get; set; } = "";
+        public string? PersonnelNumber { get; set; }
+        [System.ComponentModel.DataAnnotations.Required, System.ComponentModel.DataAnnotations.StringLength(100)]
+        public string StaffCategory { get; set; } = "Врач";
+        public string? Position { get; set; }
+        public string? MedicalSpecialty { get; set; }
+        public string? Department { get; set; }
+        public string? EmploymentType { get; set; }
+        public string? AccreditationNumber { get; set; }
+        public DateTime? AccreditationValidUntil { get; set; }
+        public DateTime? NextMedicalExamDate { get; set; }
+        public string? SoutClass { get; set; }
+        public bool IsActive { get; set; } = true;
+    }
+
     // Это проверка полноты учётных данных, а не юридическое заключение о соответствии законодательству.
     [HttpGet("compliance")]
     public async Task<IActionResult> Compliance(CancellationToken ct)
